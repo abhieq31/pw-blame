@@ -52,6 +52,11 @@ _HTTP_5XX_RE = re.compile(
     r"\b(?:HTTP(?:/\d(?:\.\d)?)?\s+|status(?:\s+code)?[:=\s]+)(5\d{2})\b",
     re.IGNORECASE,
 )
+_HTTP_4XX_RE = re.compile(
+    r"\b(?:HTTP(?:/\d(?:\.\d)?)?\s+|status(?:\s+code)?[:=\s]+)(4\d{2})\b",
+    re.IGNORECASE,
+)
+_DNS_ERROR_RE = re.compile(r"(?:net::)?ERR_NAME_NOT_RESOLVED", re.IGNORECASE)
 _URL_RE = re.compile(r"https?://[^\s'\"<>]+|/[a-zA-Z0-9._/-]*api/[a-zA-Z0-9._/-]+")
 _PAGE_ERROR_RE = re.compile(
     r"\b(?:pageerror|uncaught\s+(?:typeerror|referenceerror|rangeerror|syntaxerror|error))\b"
@@ -211,6 +216,89 @@ def rule_server_5xx(failure: Failure) -> list[Label]:
                 suggested_fix="File a backend bug and inspect server logs for this 5xx response.",
                 weight=1.3,
                 signals=2 if url_match else 1,
+            )
+        ]
+    return []
+
+
+def rule_http_4xx(failure: Failure) -> list[Label]:
+    """Detect non-benign HTTP 4xx responses from trace network logs or error text."""
+    if failure.trace_data.network_4xx:
+        err = failure.trace_data.network_4xx[0]
+        method = f"{err.method} " if err.method else ""
+        return [
+            Label(
+                rule_name="http_4xx",
+                aspect=Aspect.APP_DEFECT,
+                category="HTTP 4xx error",
+                evidence=f"HTTP {err.status} from {method}{err.url}",
+                suggested_fix=(
+                    "Inspect the failing 4xx API request/payload and file a bug if the app "
+                    "sends invalid requests or rejects valid input."
+                ),
+                weight=1.1,
+                signals=2,
+            )
+        ]
+
+    haystack = "\n".join([failure.error_message, failure.stderr, failure.stdout])
+    match = _HTTP_4XX_RE.search(haystack)
+    if match:
+        status = match.group(1)
+        url_match = _URL_RE.search(haystack)
+        url_note = f" ({url_match.group(0)})" if url_match else ""
+        return [
+            Label(
+                rule_name="http_4xx",
+                aspect=Aspect.APP_DEFECT,
+                category="HTTP 4xx error",
+                evidence=f"HTTP {status}{url_note}",
+                suggested_fix=(
+                    "Inspect the failing 4xx API request/payload and file a bug if the app "
+                    "sends invalid requests or rejects valid input."
+                ),
+                weight=1.1,
+                signals=2 if url_match else 1,
+            )
+        ]
+    return []
+
+
+def rule_external_dns_failure(failure: Failure) -> list[Label]:
+    """Detect DNS resolution failures (net::ERR_NAME_NOT_RESOLVED) as external factors."""
+    for nf in failure.trace_data.network_failures:
+        if _DNS_ERROR_RE.search(nf.failure_text):
+            method = f"{nf.method} " if nf.method else ""
+            return [
+                Label(
+                    rule_name="external_dns_failure",
+                    aspect=Aspect.EXTERNAL_FACTORS,
+                    category="External host unreachable (DNS)",
+                    evidence=f"{nf.failure_text} for {method}{nf.url}",
+                    suggested_fix=(
+                        "Verify external host/DNS availability or stub external domains "
+                        "in test network routing."
+                    ),
+                    weight=1.1,
+                    signals=2,
+                )
+            ]
+
+    haystack = "\n".join([failure.error_message, failure.stderr])
+    match = _DNS_ERROR_RE.search(haystack)
+    if match:
+        return [
+            Label(
+                rule_name="external_dns_failure",
+                aspect=Aspect.EXTERNAL_FACTORS,
+                category="External host unreachable (DNS)",
+                evidence=match.group(0),
+                suggested_fix=(
+                    "Verify external host/DNS availability or stub external domains "
+                    "in test network routing."
+                ),
+                weight=1.1,
+                signals=1,
             )
         ]
     return []
@@ -767,7 +855,9 @@ def _class_token_similarity(left: str, right: str) -> float:
 
 RULES: tuple[RuleFn, ...] = (
     rule_server_5xx,
+    rule_http_4xx,
     rule_uncaught_page_error,
+    rule_external_dns_failure,
     rule_strict_mode_violation,
     rule_iframe_complexity,
     rule_shadow_dom,

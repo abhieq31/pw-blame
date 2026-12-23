@@ -28,10 +28,19 @@ _LOCATOR_PATTERNS = (
 
 @dataclass(slots=True)
 class NetworkError:
-    """HTTP 5xx network response extracted from a Playwright trace."""
+    """HTTP 4xx/5xx network response extracted from a Playwright trace."""
 
     url: str
     status: int
+    method: str = ""
+
+
+@dataclass(slots=True)
+class NetworkFailure:
+    """Failed network request (e.g. DNS resolution error) extracted from a trace."""
+
+    url: str
+    failure_text: str
     method: str = ""
 
 
@@ -49,6 +58,8 @@ class TraceData:
     """Optional diagnostic context parsed from trace.zip and error-context attachments."""
 
     network_5xx: list[NetworkError] = field(default_factory=list)
+    network_4xx: list[NetworkError] = field(default_factory=list)
+    network_failures: list[NetworkFailure] = field(default_factory=list)
     page_errors: list[PageError] = field(default_factory=list)
     dom_texts: list[str] = field(default_factory=list)
     dom_classes: list[str] = field(default_factory=list)
@@ -347,6 +358,17 @@ def _walk_snapshot_node(
             _walk_snapshot_node(child, is_main_frame=is_main_frame, trace=trace)
 
 
+_BENIGN_404_SUFFIXES = ("/favicon.ico", "/robots.txt", ".map")
+_BENIGN_404_SUBSTRINGS = ("apple-touch-icon",)
+
+
+def _is_benign_404(url: str) -> bool:
+    path = url.split("?", 1)[0].split("#", 1)[0].lower()
+    return path.endswith(_BENIGN_404_SUFFIXES) or any(
+        token in path for token in _BENIGN_404_SUBSTRINGS
+    )
+
+
 def _parse_network_jsonl(content: str, trace: TraceData) -> None:
     for line in content.splitlines():
         line = line.strip()
@@ -363,11 +385,22 @@ def _parse_network_jsonl(content: str, trace: TraceData) -> None:
             continue
         response = snap.get("response")
         request = snap.get("request")
-        status = response.get("status") if isinstance(response, dict) else None
+        if not isinstance(response, dict):
+            continue
+        url = str(request.get("url") or "") if isinstance(request, dict) else ""
+        method = str(request.get("method") or "") if isinstance(request, dict) else ""
+        failure_text = response.get("_failureText")
+        if isinstance(failure_text, str) and failure_text.strip():
+            trace.network_failures.append(
+                NetworkFailure(url=url, failure_text=failure_text.strip(), method=method)
+            )
+        status = response.get("status")
         if isinstance(status, int) and status >= 500:
-            url = str(request.get("url") or "") if isinstance(request, dict) else ""
-            method = str(request.get("method") or "") if isinstance(request, dict) else ""
             trace.network_5xx.append(NetworkError(url=url, status=status, method=method))
+        elif isinstance(status, int) and 400 <= status < 500:
+            if status == 404 and _is_benign_404(url):
+                continue
+            trace.network_4xx.append(NetworkError(url=url, status=status, method=method))
 
 
 def _parse_trace_jsonl(

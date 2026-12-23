@@ -237,3 +237,50 @@ def test_parse_report_resolves_relative_trace_via_trace_dir(tmp_path: Path) -> N
     failures = parse_report(report, trace_dir=tmp_path / "results")
     assert len(failures) == 1
     assert failures[0].trace_data.network_5xx[0].status == 502
+
+
+def test_load_trace_data_extracts_4xx_and_dns_failures(tmp_path: Path) -> None:
+    zip_path = tmp_path / "net_trace.zip"
+    network_lines = [
+        json.dumps(
+            {
+                "type": "resource-snapshot",
+                "snapshot": {
+                    "request": {"method": "POST", "url": "http://127.0.0.1/api/checkout"},
+                    "response": {"status": 422},
+                },
+            }
+        ),
+        json.dumps(
+            {
+                "type": "resource-snapshot",
+                "snapshot": {
+                    "request": {"method": "GET", "url": "http://127.0.0.1/favicon.ico"},
+                    "response": {"status": 404},
+                },
+            }
+        ),
+        json.dumps(
+            {
+                "type": "resource-snapshot",
+                "snapshot": {
+                    "request": {"method": "GET", "url": "https://missing.example.invalid/docs"},
+                    "response": {"status": -1, "_failureText": "net::ERR_NAME_NOT_RESOLVED"},
+                },
+            }
+        ),
+    ]
+    with zipfile.ZipFile(zip_path, "w") as zf:
+        zf.writestr("1-trace.network", "\n".join(network_lines))
+
+    trace_data = load_trace_data(
+        attachments={"trace": str(zip_path)},
+        report_path=tmp_path / "report.json",
+    )
+    assert len(trace_data.network_4xx) == 1
+    assert trace_data.network_4xx[0].status == 422
+    assert trace_data.network_4xx[0].method == "POST"
+    assert len(trace_data.network_failures) == 1
+    assert trace_data.network_failures[0].failure_text == "net::ERR_NAME_NOT_RESOLVED"
+    assert "missing.example.invalid" in trace_data.network_failures[0].url
+

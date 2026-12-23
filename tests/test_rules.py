@@ -198,3 +198,53 @@ def test_incidental_gui_update_role_synonym_and_class_fuzzy_match() -> None:
 def test_unknown_fixture_matches_no_rules() -> None:
     failure = parse_report(FIXTURES / "unknown_failure.json")[0]
     assert apply_rules(failure) == []
+
+
+def test_http_4xx_trace_and_text_rules() -> None:
+    trace_failure = _make_failure(
+        error_message='Expected substring: "placed"\nReceived string: "failed"',
+        trace_data=TraceData(
+            network_4xx=[NetworkError(url="http://localhost/api/orders", status=422, method="POST")]
+        ),
+    )
+    labels = apply_rules(trace_failure)
+    assert labels[0].aspect == Aspect.APP_DEFECT
+    assert labels[0].category == "HTTP 4xx error"
+    assert labels[0].signals == 2
+    assert "422" in labels[0].evidence
+
+    text_failure = _make_failure(error_message="POST /api/coupon returned HTTP 409 Conflict")
+    text_labels = apply_rules(text_failure)
+    assert text_labels[0].aspect == Aspect.APP_DEFECT
+    assert "409" in text_labels[0].evidence
+
+
+def test_external_dns_failure_trace_text_and_verdict() -> None:
+    from pw_blame.classify import Verdict, classify
+    from pw_blame.parse import NetworkFailure
+
+    trace_failure = _make_failure(
+        error_message="Error: expect(locator).toBeVisible() failed",
+        trace_data=TraceData(
+            network_failures=[
+                NetworkFailure(
+                    url="https://docs.example.invalid/help",
+                    failure_text="net::ERR_NAME_NOT_RESOLVED",
+                    method="GET",
+                )
+            ]
+        ),
+    )
+    labels = apply_rules(trace_failure)
+    assert labels[0].aspect == Aspect.EXTERNAL_FACTORS
+    assert labels[0].category == "External host unreachable (DNS)"
+    assert labels[0].signals == 2
+    assert classify(trace_failure, labels).verdict == Verdict.EXTERNAL
+
+    text_failure = _make_failure(
+        error_message="page.goto: net::ERR_NAME_NOT_RESOLVED at https://missing.invalid/"
+    )
+    text_labels = apply_rules(text_failure)
+    assert text_labels[0].aspect == Aspect.EXTERNAL_FACTORS
+    assert classify(text_failure, text_labels).verdict == Verdict.EXTERNAL
+
