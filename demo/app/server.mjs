@@ -14,13 +14,21 @@ function parseArgs(argv) {
   return { version, port };
 }
 
-function page(title, body, isV2) {
+function page(title, body, version, { headerCookieOverlay = false } = {}) {
+  const isV2 = version === 'v2';
   const checkoutButtons = isV2
     ? `<div class="header-actions">
         <button type="button" class="checkout-mobile" onclick="location.href='/cart'">Checkout</button>
         <button type="button" class="checkout-desktop" onclick="location.href='/cart'">Checkout</button>
       </div>`
     : `<button type="button" id="header-checkout" onclick="location.href='/cart'">Checkout</button>`;
+
+  const cookieOverlay = headerCookieOverlay
+    ? `<div class="cookie-consent-overlay" role="dialog" aria-label="Cookie consent" style="position: absolute; inset: 0; background: rgba(0, 0, 0, 0.75); color: #fff; display: flex; align-items: center; justify-content: center; gap: 12px; z-index: 1000;">
+        <span>We use cookies.</span>
+        <button type="button" id="accept-cookies">Accept</button>
+      </div>`
+    : '';
 
   return `<!doctype html>
 <html lang="en">
@@ -30,7 +38,7 @@ function page(title, body, isV2) {
   <title>${title}</title>
   <style>
     body { font-family: system-ui, sans-serif; margin: 0; padding: 24px; color: #1a1a1a; }
-    header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #ddd; padding-bottom: 12px; margin-bottom: 24px; }
+    header { position: relative; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #ddd; padding-bottom: 12px; margin-bottom: 24px; }
     nav a { margin-right: 12px; color: #0b57d0; text-decoration: none; }
     button { padding: 8px 14px; cursor: pointer; }
     .header-actions { display: flex; gap: 8px; }
@@ -54,6 +62,9 @@ function page(title, body, isV2) {
       max-width: 360px;
       box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25);
     }
+    .actions-menu { display: inline-block; position: relative; }
+    .actions-dropdown { display: none; }
+    .actions-menu:hover .actions-dropdown { display: block; }
   </style>
 </head>
 <body>
@@ -73,6 +84,7 @@ function page(title, body, isV2) {
       </nav>
     </div>
     ${checkoutButtons}
+    ${cookieOverlay}
   </header>
   ${body}
 </body>
@@ -89,9 +101,12 @@ function sendJson(res, payload, status = 200) {
   res.end(JSON.stringify(payload));
 }
 
-function renderHome(isV2) {
+function renderHome(version) {
+  const isV2 = version === 'v2';
+  const isV3 = version === 'v3';
   const submitLabel = isV2 ? 'Save' : 'Submit';
   const clearClass = isV2 ? 'clear-finished-btn' : 'clear-completed-btn';
+  const inputPlaceholder = isV3 ? 'Enter a new item' : 'Add a task';
   const todoItem = isV2
     ? `<li><div class="todo-item-card"><button type="button" class="toggle-btn">Mark done</button> Write triage docs</div></li>`
     : `<li><button type="button" class="toggle-btn">Mark done</button> Write triage docs</li>`;
@@ -101,7 +116,7 @@ function renderHome(isV2) {
     `<main>
       <h1>Tasks</h1>
       <form id="todo-form">
-        <input id="todo-input" name="todo" placeholder="Add a task" />
+        <input id="todo-input" name="todo" placeholder="${inputPlaceholder}" />
         <button type="submit">${submitLabel}</button>
       </form>
       <button type="button" class="${clearClass}">Clear Done</button>
@@ -135,25 +150,30 @@ function renderHome(isV2) {
         status.textContent = 'Task toggled';
       });
     </script>`,
-    isV2
+    version,
+    { headerCookieOverlay: isV3 }
   );
 }
 
-function renderBilling(isV2) {
-  const text = isV2
-    ? 'Plan renews on 2026-01-20 (5 days left)'
-    : 'Plan renews on 2025-06-15 (2 days left)';
+function renderBilling(version) {
+  let text = 'Plan renews on 2025-06-15 (2 days left)';
+  if (version === 'v2') {
+    text = 'Plan renews on 2026-01-20 (5 days left)';
+  } else if (version === 'v3') {
+    text = 'Plan renews on 2025-06-14 (2 days left)';
+  }
   return page(
     'Billing',
     `<main>
       <h1>Billing Summary</h1>
       <p id="due-banner">${text}</p>
     </main>`,
-    isV2
+    version
   );
 }
 
-function renderCheckout(mode, isV2) {
+function renderCheckout(mode, version) {
+  const isV2 = version === 'v2';
   if (mode === 'express') {
     const termsBlock = isV2
       ? `<div style="margin: 12px 0;">
@@ -181,7 +201,7 @@ function renderCheckout(mode, isV2) {
           ${submitHandler}
         });
       </script>`,
-      isV2
+      version
     );
   }
   if (mode === 'shipping') {
@@ -236,7 +256,7 @@ function renderCheckout(mode, isV2) {
           status.textContent = 'Shipping to ' + city.value;
         });
       </script>`,
-      isV2
+      version
     );
   }
   return page(
@@ -258,17 +278,20 @@ function renderCheckout(mode, isV2) {
         }
       });
     </script>`,
-    isV2
+    version
   );
 }
 
-function renderArchive(isV2) {
+function renderArchive(version) {
+  const isV2 = version === 'v2';
+  const isV3 = version === 'v3';
   const count = isV2 ? 60 : 5;
   const items = Array.from({ length: count }, (_, i) => `<li>Archived item ${i + 1}</li>`).join(
     '\n'
   );
-  const footer = isV2
-    ? `<div id="archive-footer" class="lazy-footer">
+  let footer = `<button type="button" id="export-archive">Export Archive</button>`;
+  if (isV2) {
+    footer = `<div id="archive-footer" class="lazy-footer">
         <button type="button" id="export-archive">Export Archive</button>
       </div>
       <script>
@@ -277,8 +300,15 @@ function renderArchive(isV2) {
             document.getElementById('archive-footer').classList.add('revealed');
           }
         });
-      </script>`
-    : `<button type="button" id="export-archive">Export Archive</button>`;
+      </script>`;
+  } else if (isV3) {
+    footer = `<div class="actions-menu">
+        <button type="button" class="actions-trigger">Actions ▾</button>
+        <div class="actions-dropdown">
+          <button type="button" id="export-archive">Export Archive</button>
+        </div>
+      </div>`;
+  }
 
   return page(
     'Archive',
@@ -293,11 +323,13 @@ function renderArchive(isV2) {
         document.getElementById('archive-status').textContent = 'Archive exported';
       });
     </script>`,
-    isV2
+    version
   );
 }
 
-function renderSettings(isV2) {
+function renderSettings(version) {
+  const isV2 = version === 'v2';
+  const isV3 = version === 'v3';
   const modal = isV2
     ? `<div class="cookie-modal-overlay" role="dialog" aria-modal="true" aria-label="Cookie Preferences">
         <div class="cookie-modal-card">
@@ -307,10 +339,16 @@ function renderSettings(isV2) {
         </div>
       </div>`
     : '';
+  const checkbox = isV3
+    ? `<div style="margin: 12px 0;">
+        <label><input type="checkbox" id="notify-email" checked /> Receive product alerts</label>
+      </div>`
+    : '';
   return page(
     'Settings',
     `<main>
       <h1>Notification Settings</h1>
+      ${checkbox}
       <button type="button" id="save-settings">Save Preferences</button>
       <p id="settings-status" class="status"></p>
     </main>
@@ -326,23 +364,23 @@ function renderSettings(isV2) {
         });
       }
     </script>`,
-    isV2
+    version
   );
 }
 
-function renderPayment(isV2) {
+function renderPayment(version) {
   return page(
     'Payment',
     `<main>
       <h1>Payment Details</h1>
       <iframe id="payment-frame" src="/payment-inner" width="460" height="200"></iframe>
     </main>`,
-    isV2
+    version
   );
 }
 
-function renderPaymentInner(isV2) {
-  if (isV2) {
+function renderPaymentInner(version) {
+  if (version === 'v2') {
     return `<!doctype html>
 <html>
 <head><meta charset="utf-8" /><title>Payment Container</title></head>
@@ -372,10 +410,13 @@ function renderPaymentCard() {
 </html>`;
 }
 
-function renderHelpLauncher(isV2) {
-  const openScript = isV2
-    ? `setTimeout(() => { window.open('/help', '_blank'); }, 1200);`
-    : `window.open('/help', '_blank');`;
+function renderHelpLauncher(version) {
+  let openScript = `window.open('/help', '_blank');`;
+  if (version === 'v2') {
+    openScript = `setTimeout(() => { window.open('/help', '_blank'); }, 1200);`;
+  } else if (version === 'v3') {
+    openScript = `window.open('https://help.nonexistent-pw-blame-domain.invalid/docs', '_blank');`;
+  }
   return page(
     'Help Launcher',
     `<main>
@@ -387,25 +428,32 @@ function renderHelpLauncher(isV2) {
         ${openScript}
       });
     </script>`,
-    isV2
+    version
   );
 }
 
-function renderHelp(isV2) {
+function renderHelp(version) {
   return page(
     'Help Center',
     `<main><h1>Help Center</h1><p>Documentation and FAQ.</p></main>`,
-    isV2
+    version
   );
 }
 
-function renderCart(mode, isV2) {
-  const total = isV2 ? '$55.00' : '$40.00';
-  const couponHandler = isV2
-    ? `const raw = undefined;
+function renderCart(mode, version) {
+  let total = '$40.00';
+  if (version === 'v2') {
+    total = '$55.00';
+  } else if (version === 'v3') {
+    // Tax (10%) applied twice to the $40.00 subtotal: 40 * 1.1 * 1.1 = $48.40.
+    total = '$48.40';
+  }
+  const couponHandler =
+    version === 'v2'
+      ? `const raw = undefined;
           raw.toUpperCase();
           document.getElementById('coupon-status').textContent = 'Coupon applied';`
-    : `document.getElementById('coupon-status').textContent = 'Coupon applied';`;
+      : `document.getElementById('coupon-status').textContent = 'Coupon applied';`;
 
   const couponBlock =
     mode === 'coupon'
@@ -431,12 +479,11 @@ function renderCart(mode, isV2) {
       <p>Total: <strong id="cart-total">${total}</strong></p>
       ${couponBlock}
     </main>`,
-    isV2
+    version
   );
 }
 
 const { version, port } = parseArgs(process.argv.slice(2));
-const isV2 = version === 'v2';
 
 const server = http.createServer((req, res) => {
   const url = new URL(req.url || '/', `http://127.0.0.1:${port}`);
@@ -449,27 +496,31 @@ const server = http.createServer((req, res) => {
   }
 
   if (pathname === '/api/checkout' && req.method === 'POST') {
-    if (isV2) {
+    if (version === 'v2') {
       sendJson(res, { error: 'Database connection lost' }, 500);
+    } else if (version === 'v3') {
+      sendJson(res, { error: 'Unprocessable Entity: cart validation failed' }, 422);
     } else {
       sendJson(res, { orderId: 'ORD-101' }, 200);
     }
     return;
   }
 
-  if (pathname === '/') return sendHtml(res, renderHome(isV2));
-  if (pathname === '/billing') return sendHtml(res, renderBilling(isV2));
-  if (pathname === '/checkout') return sendHtml(res, renderCheckout(url.searchParams.get('mode'), isV2));
-  if (pathname === '/archive') return sendHtml(res, renderArchive(isV2));
-  if (pathname === '/settings') return sendHtml(res, renderSettings(isV2));
-  if (pathname === '/payment') return sendHtml(res, renderPayment(isV2));
-  if (pathname === '/payment-inner') return sendHtml(res, renderPaymentInner(isV2));
+  if (pathname === '/') return sendHtml(res, renderHome(version));
+  if (pathname === '/billing') return sendHtml(res, renderBilling(version));
+  if (pathname === '/checkout') {
+    return sendHtml(res, renderCheckout(url.searchParams.get('mode'), version));
+  }
+  if (pathname === '/archive') return sendHtml(res, renderArchive(version));
+  if (pathname === '/settings') return sendHtml(res, renderSettings(version));
+  if (pathname === '/payment') return sendHtml(res, renderPayment(version));
+  if (pathname === '/payment-inner') return sendHtml(res, renderPaymentInner(version));
   if (pathname === '/payment-card') return sendHtml(res, renderPaymentCard());
-  if (pathname === '/help-launcher') return sendHtml(res, renderHelpLauncher(isV2));
-  if (pathname === '/help') return sendHtml(res, renderHelp(isV2));
-  if (pathname === '/cart') return sendHtml(res, renderCart(url.searchParams.get('mode'), isV2));
+  if (pathname === '/help-launcher') return sendHtml(res, renderHelpLauncher(version));
+  if (pathname === '/help') return sendHtml(res, renderHelp(version));
+  if (pathname === '/cart') return sendHtml(res, renderCart(url.searchParams.get('mode'), version));
 
-  sendHtml(res, page('Not Found', '<h1>404 Not Found</h1>', isV2), 404);
+  sendHtml(res, page('Not Found', '<h1>404 Not Found</h1>', version), 404);
 });
 
 server.listen(port, '127.0.0.1', () => {

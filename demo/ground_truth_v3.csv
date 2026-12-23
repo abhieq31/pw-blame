@@ -1,0 +1,10 @@
+test_name,expected_aspect,expected_verdict,note
+adds a todo using Submit button,TEST_SCRIPT_DESIGN,TEST_BROKEN,Input placeholder text changed from v1 wording; test locates input by old placeholder
+clicks Checkout button from header,WEB_APP_COMPLEXITY,TEST_BROKEN,Cookie consent overlay now covers header on first load and intercepts the click
+displays upcoming billing deadline,APP_DEFECT,APP_DEFECT,Deadline renders one day early due to timezone bug in date formatting
+calculates cart total accurately,APP_DEFECT,APP_DEFECT,Tax is applied twice so total is wrong
+submits cart checkout to backend API,APP_DEFECT,APP_DEFECT,Backend returns 422 validation error for a valid cart (4xx not 5xx)
+applies coupon code on cart page,APP_DEFECT,APP_DEFECT,Success message shows but discount is not applied to the total
+saves notification preferences,TEST_SCRIPT_DESIGN,TEST_BROKEN,Checkbox label text renamed; test uses old label
+clicks export button below archive list,WEB_APP_COMPLEXITY,TEST_BROKEN,Export button moved inside a hover-only actions menu
+opens Help center in new tab,EXTERNAL_FACTORS,EXTERNAL,Help link now points to an external domain that does not resolve
