@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# Node / Playwright demo generated artifacts
+demo/node_modules/
+demo/test-results/
+demo/playwright-report/
+demo/report.json
+demo/triage.*
+
+# OS / editor
+.DS_Store
+*.swp
