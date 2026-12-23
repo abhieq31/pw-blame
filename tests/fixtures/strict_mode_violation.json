@@ -1,0 +1,68 @@
+{
+  "suites": [
+    {
+      "title": "header.spec.ts",
+      "file": "header.spec.ts",
+      "suites": [
+        {
+          "title": "Header navigation",
+          "specs": [
+            {
+              "title": "opens checkout from header",
+              "file": "header.spec.ts",
+              "line": 14,
+              "tests": [
+                {
+                  "projectName": "chromium",
+                  "status": "unexpected",
+                  "results": [
+                    {
+                      "status": "failed",
+                      "retry": 0,
+                      "error": {
+                        "message": "Error: \u001b[2mlocator.click: \u001b[22mError: strict mode violation: getByRole('button', { name: 'Checkout' }) resolved to 2 elements:\n    1) <button class=\"mobile-nav\">Checkout</button> aka getByRole('button', { name: 'Checkout' }).first()\n    2) <button class=\"desktop-nav\">Checkout</button> aka getByRole('button', { name: 'Checkout' }).nth(1)\n",
+                        "stack": "Error: \u001b[31mstrict mode violation\u001b[39m\n    at header.spec.ts:16:5",
+                        "snippet": "\u001b[0m \u001b[90m 16 |\u001b[39m   await page.getByRole('button', { name: 'Checkout' }).click();\u001b[0m"
+                      },
+                      "steps": [
+                        {
+                          "title": "Before Hooks",
+                          "steps": []
+                        },
+                        {
+                          "title": "locator.click(button)",
+                          "error": { "message": "strict mode violation" },
+                          "steps": [
+                            {
+                              "title": "Click getByRole('button', { name: 'Checkout' })",
+                              "error": { "message": "strict mode violation" },
+                              "steps": []
+                            }
+                          ]
+                        }
+                      ],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "test-results/header-opens-checkout/test-failed-1.png"
+                        },
+                        {
+                          "name": "trace",
+                          "contentType": "application/zip",
+                          "path": "test-results/header-opens-checkout/trace.zip"
+                        }
+                      ],
+                      "stdout": [{ "text": "\u001b[32mopening page\u001b[39m\n" }],
+                      "stderr": [{ "text": "warning line\n" }]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

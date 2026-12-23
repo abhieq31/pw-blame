@@ -1,0 +1,48 @@
+{
+  "suites": [
+    {
+      "title": "retry.spec.ts",
+      "file": "retry.spec.ts",
+      "specs": [
+        {
+          "title": "loads dashboard metrics eventually",
+          "file": "retry.spec.ts",
+          "line": 22,
+          "tests": [
+            {
+              "projectName": "chromium",
+              "status": "flaky",
+              "results": [
+                {
+                  "status": "timedOut",
+                  "retry": 0,
+                  "error": {
+                    "message": "TimeoutError: locator.click: Timeout 5000ms exceeded.\nCall log:\n  - waiting for locator('.metric-refresh')\n",
+                    "stack": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+                  },
+                  "steps": [
+                    {
+                      "title": "Click locator('.metric-refresh')",
+                      "error": { "message": "Timeout" },
+                      "steps": []
+                    }
+                  ],
+                  "attachments": [],
+                  "stdout": [],
+                  "stderr": []
+                },
+                {
+                  "status": "passed",
+                  "retry": 1,
+                  "attachments": [],
+                  "stdout": [],
+                  "stderr": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

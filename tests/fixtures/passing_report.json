@@ -1,0 +1,30 @@
+{
+  "suites": [
+    {
+      "title": "smoke.spec.ts",
+      "file": "smoke.spec.ts",
+      "specs": [
+        {
+          "title": "loads home page",
+          "file": "smoke.spec.ts",
+          "line": 5,
+          "tests": [
+            {
+              "projectName": "chromium",
+              "status": "expected",
+              "results": [
+                {
+                  "status": "passed",
+                  "retry": 0,
+                  "attachments": [],
+                  "stdout": [],
+                  "stderr": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
