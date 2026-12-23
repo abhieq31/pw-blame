@@ -14,7 +14,14 @@ function parseArgs(argv) {
   return { version, port };
 }
 
-function page(title, body) {
+function page(title, body, isV2) {
+  const checkoutButtons = isV2
+    ? `<div class="header-actions">
+        <button type="button" class="checkout-mobile" onclick="location.href='/cart'">Checkout</button>
+        <button type="button" class="checkout-desktop" onclick="location.href='/cart'">Checkout</button>
+      </div>`
+    : `<button type="button" id="header-checkout" onclick="location.href='/cart'">Checkout</button>`;
+
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -26,8 +33,27 @@ function page(title, body) {
     header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #ddd; padding-bottom: 12px; margin-bottom: 24px; }
     nav a { margin-right: 12px; color: #0b57d0; text-decoration: none; }
     button { padding: 8px 14px; cursor: pointer; }
+    .header-actions { display: flex; gap: 8px; }
     .status { margin-top: 12px; font-weight: 600; }
-    .archive-list li { padding: 20px 0; border-bottom: 1px solid #eee; }
+    .archive-list li { padding: 24px 0; border-bottom: 1px solid #eee; }
+    .lazy-footer { position: fixed; left: 24px; bottom: -200px; background: #fff; border: 1px solid #ccc; padding: 12px; }
+    .lazy-footer.revealed { bottom: 16px; }
+    .cookie-modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+    .cookie-modal-card {
+      background: #fff;
+      padding: 24px;
+      border-radius: 8px;
+      max-width: 360px;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25);
+    }
   </style>
 </head>
 <body>
@@ -46,7 +72,7 @@ function page(title, body) {
         <a href="/cart">Cart</a>
       </nav>
     </div>
-    <button type="button" id="header-checkout" onclick="location.href='/cart'">Checkout</button>
+    ${checkoutButtons}
   </header>
   ${body}
 </body>
@@ -63,19 +89,25 @@ function sendJson(res, payload, status = 200) {
   res.end(JSON.stringify(payload));
 }
 
-function renderHome() {
+function renderHome(isV2) {
+  const submitLabel = isV2 ? 'Save' : 'Submit';
+  const clearClass = isV2 ? 'clear-finished-btn' : 'clear-completed-btn';
+  const todoItem = isV2
+    ? `<li><div class="todo-item-card"><button type="button" class="toggle-btn">Mark done</button> Write triage docs</div></li>`
+    : `<li><button type="button" class="toggle-btn">Mark done</button> Write triage docs</li>`;
+
   return page(
     'Todos',
     `<main>
       <h1>Tasks</h1>
       <form id="todo-form">
         <input id="todo-input" name="todo" placeholder="Add a task" />
-        <button type="submit">Submit</button>
+        <button type="submit">${submitLabel}</button>
       </form>
-      <button type="button" class="clear-completed-btn">Clear Done</button>
+      <button type="button" class="${clearClass}">Clear Done</button>
       <section class="todo-panel">
         <ul class="todo-list">
-          <li><button type="button" class="toggle-btn">Mark done</button> Write triage docs</li>
+          ${todoItem}
         </ul>
       </section>
       <p id="todo-status" class="status"></p>
@@ -95,46 +127,88 @@ function renderHome() {
         input.value = '';
         status.textContent = 'Added: ' + text;
       });
-      document.querySelector('.clear-completed-btn').addEventListener('click', () => {
+      document.querySelector('.${clearClass}').addEventListener('click', () => {
         status.textContent = 'Cleared completed tasks';
       });
       document.querySelector('.toggle-btn').addEventListener('click', (event) => {
         event.currentTarget.textContent = 'Completed';
         status.textContent = 'Task toggled';
       });
-    </script>`
+    </script>`,
+    isV2
   );
 }
 
-function renderBilling() {
+function renderBilling(isV2) {
+  const text = isV2
+    ? 'Plan renews on 2026-01-20 (5 days left)'
+    : 'Plan renews on 2025-06-15 (2 days left)';
   return page(
     'Billing',
     `<main>
       <h1>Billing Summary</h1>
-      <p id="due-banner">Plan renews on 2025-06-15 (2 days left)</p>
-    </main>`
+      <p id="due-banner">${text}</p>
+    </main>`,
+    isV2
   );
 }
 
-function renderCheckout(mode) {
+function renderCheckout(mode, isV2) {
   if (mode === 'express') {
+    const termsBlock = isV2
+      ? `<div style="margin: 12px 0;">
+          <label><input type="checkbox" id="accept-terms" /> Accept terms and conditions</label>
+        </div>`
+      : '';
+    const submitHandler = isV2
+      ? `const accepted = document.getElementById('accept-terms').checked;
+          document.getElementById('order-status').textContent = accepted
+            ? 'Order confirmed'
+            : 'Please accept the terms and conditions before continuing';`
+      : `document.getElementById('order-status').textContent = 'Order confirmed';`;
     return page(
       'Express Checkout',
       `<main>
         <h1>Express Checkout</h1>
         <label for="shipping-address">Shipping address</label>
         <input id="shipping-address" placeholder="123 Main St" />
+        ${termsBlock}
         <button type="button" id="place-order">Place Express Order</button>
         <p id="order-status" class="status"></p>
       </main>
       <script>
         document.getElementById('place-order').addEventListener('click', () => {
-          document.getElementById('order-status').textContent = 'Order confirmed';
+          ${submitHandler}
         });
-      </script>`
+      </script>`,
+      isV2
     );
   }
   if (mode === 'shipping') {
+    const changeHandler = isV2
+      ? `city.innerHTML = '<option value="">Loading...</option>';
+          city.disabled = true;
+          const selected = country.value;
+          setTimeout(() => {
+            city.innerHTML = '<option value="">Select city</option>';
+            const cities = selected === 'Canada' ? ['Toronto', 'Guelph'] : ['Seattle', 'Boston'];
+            for (const name of cities) {
+              const opt = document.createElement('option');
+              opt.value = name;
+              opt.textContent = name;
+              city.appendChild(opt);
+            }
+            city.disabled = false;
+          }, 800);`
+      : `city.innerHTML = '<option value="">Select city</option>';
+          const cities = country.value === 'Canada' ? ['Toronto', 'Guelph'] : ['Seattle', 'Boston'];
+          for (const name of cities) {
+            const opt = document.createElement('option');
+            opt.value = name;
+            opt.textContent = name;
+            city.appendChild(opt);
+          }
+          city.disabled = false;`;
     return page(
       'Shipping',
       `<main>
@@ -156,20 +230,13 @@ function renderCheckout(mode) {
         const city = document.getElementById('city-select');
         const status = document.getElementById('shipping-status');
         country.addEventListener('change', () => {
-          city.innerHTML = '<option value="">Select city</option>';
-          const cities = country.value === 'Canada' ? ['Toronto', 'Guelph'] : ['Seattle', 'Boston'];
-          for (const name of cities) {
-            const opt = document.createElement('option');
-            opt.value = name;
-            opt.textContent = name;
-            city.appendChild(opt);
-          }
-          city.disabled = false;
+          ${changeHandler}
         });
         city.addEventListener('change', () => {
           status.textContent = 'Shipping to ' + city.value;
         });
-      </script>`
+      </script>`,
+      isV2
     );
   }
   return page(
@@ -190,29 +257,56 @@ function renderCheckout(mode) {
           el.textContent = 'Checkout failed';
         }
       });
-    </script>`
+    </script>`,
+    isV2
   );
 }
 
-function renderArchive() {
-  const items = Array.from({ length: 5 }, (_, i) => `<li>Archived item ${i + 1}</li>`).join('\n');
+function renderArchive(isV2) {
+  const count = isV2 ? 60 : 5;
+  const items = Array.from({ length: count }, (_, i) => `<li>Archived item ${i + 1}</li>`).join(
+    '\n'
+  );
+  const footer = isV2
+    ? `<div id="archive-footer" class="lazy-footer">
+        <button type="button" id="export-archive">Export Archive</button>
+      </div>
+      <script>
+        window.addEventListener('scroll', () => {
+          if (window.scrollY > 1200) {
+            document.getElementById('archive-footer').classList.add('revealed');
+          }
+        });
+      </script>`
+    : `<button type="button" id="export-archive">Export Archive</button>`;
+
   return page(
     'Archive',
     `<main>
       <h1>Archive</h1>
       <ul class="archive-list">${items}</ul>
-      <button type="button" id="export-archive">Export Archive</button>
+      ${footer}
       <p id="archive-status" class="status"></p>
     </main>
     <script>
       document.getElementById('export-archive').addEventListener('click', () => {
         document.getElementById('archive-status').textContent = 'Archive exported';
       });
-    </script>`
+    </script>`,
+    isV2
   );
 }
 
-function renderSettings() {
+function renderSettings(isV2) {
+  const modal = isV2
+    ? `<div class="cookie-modal-overlay" role="dialog" aria-modal="true" aria-label="Cookie Preferences">
+        <div class="cookie-modal-card">
+          <h2>Cookie Notice</h2>
+          <p>We use cookies to improve your experience.</p>
+          <button type="button" id="dismiss-cookie">Accept Cookies</button>
+        </div>
+      </div>`
+    : '';
   return page(
     'Settings',
     `<main>
@@ -220,25 +314,48 @@ function renderSettings() {
       <button type="button" id="save-settings">Save Preferences</button>
       <p id="settings-status" class="status"></p>
     </main>
+    ${modal}
     <script>
       document.getElementById('save-settings').addEventListener('click', () => {
         document.getElementById('settings-status').textContent = 'Preferences saved';
       });
-    </script>`
+      const dismiss = document.getElementById('dismiss-cookie');
+      if (dismiss) {
+        dismiss.addEventListener('click', () => {
+          document.querySelector('.cookie-modal-overlay').remove();
+        });
+      }
+    </script>`,
+    isV2
   );
 }
 
-function renderPayment() {
+function renderPayment(isV2) {
   return page(
     'Payment',
     `<main>
       <h1>Payment Details</h1>
-      <iframe id="payment-frame" src="/payment-inner" width="420" height="160"></iframe>
-    </main>`
+      <iframe id="payment-frame" src="/payment-inner" width="460" height="200"></iframe>
+    </main>`,
+    isV2
   );
 }
 
-function renderPaymentInner() {
+function renderPaymentInner(isV2) {
+  if (isV2) {
+    return `<!doctype html>
+<html>
+<head><meta charset="utf-8" /><title>Payment Container</title></head>
+<body style="font-family: system-ui, sans-serif; padding: 8px;">
+  <p>Secure payment container</p>
+  <iframe id="card-secure-frame" src="/payment-card" width="400" height="120"></iframe>
+</body>
+</html>`;
+  }
+  return renderPaymentCard();
+}
+
+function renderPaymentCard() {
   return `<!doctype html>
 <html>
 <head><meta charset="utf-8" /><title>Payment Frame</title></head>
@@ -255,7 +372,10 @@ function renderPaymentInner() {
 </html>`;
 }
 
-function renderHelpLauncher() {
+function renderHelpLauncher(isV2) {
+  const openScript = isV2
+    ? `setTimeout(() => { window.open('/help', '_blank'); }, 1200);`
+    : `window.open('/help', '_blank');`;
   return page(
     'Help Launcher',
     `<main>
@@ -264,17 +384,29 @@ function renderHelpLauncher() {
     </main>
     <script>
       document.getElementById('help-link').addEventListener('click', () => {
-        window.open('/help', '_blank');
+        ${openScript}
       });
-    </script>`
+    </script>`,
+    isV2
   );
 }
 
-function renderHelp() {
-  return page('Help Center', `<main><h1>Help Center</h1><p>Documentation and FAQ.</p></main>`);
+function renderHelp(isV2) {
+  return page(
+    'Help Center',
+    `<main><h1>Help Center</h1><p>Documentation and FAQ.</p></main>`,
+    isV2
+  );
 }
 
-function renderCart(mode) {
+function renderCart(mode, isV2) {
+  const total = isV2 ? '$55.00' : '$40.00';
+  const couponHandler = isV2
+    ? `const raw = undefined;
+          raw.toUpperCase();
+          document.getElementById('coupon-status').textContent = 'Coupon applied';`
+    : `document.getElementById('coupon-status').textContent = 'Coupon applied';`;
+
   const couponBlock =
     mode === 'coupon'
       ? `<section>
@@ -284,7 +416,7 @@ function renderCart(mode) {
         </section>
         <script>
           document.getElementById('apply-coupon').addEventListener('click', () => {
-            document.getElementById('coupon-status').textContent = 'Coupon applied';
+            ${couponHandler}
           });
         </script>`
       : '';
@@ -296,13 +428,15 @@ function renderCart(mode) {
         <li>Notebook - $15.00</li>
         <li>Pen Set - $25.00</li>
       </ul>
-      <p>Total: <strong id="cart-total">$40.00</strong></p>
+      <p>Total: <strong id="cart-total">${total}</strong></p>
       ${couponBlock}
-    </main>`
+    </main>`,
+    isV2
   );
 }
 
 const { version, port } = parseArgs(process.argv.slice(2));
+const isV2 = version === 'v2';
 
 const server = http.createServer((req, res) => {
   const url = new URL(req.url || '/', `http://127.0.0.1:${port}`);
@@ -315,22 +449,27 @@ const server = http.createServer((req, res) => {
   }
 
   if (pathname === '/api/checkout' && req.method === 'POST') {
-    sendJson(res, { orderId: 'ORD-101' }, 200);
+    if (isV2) {
+      sendJson(res, { error: 'Database connection lost' }, 500);
+    } else {
+      sendJson(res, { orderId: 'ORD-101' }, 200);
+    }
     return;
   }
 
-  if (pathname === '/') return sendHtml(res, renderHome());
-  if (pathname === '/billing') return sendHtml(res, renderBilling());
-  if (pathname === '/checkout') return sendHtml(res, renderCheckout(url.searchParams.get('mode')));
-  if (pathname === '/archive') return sendHtml(res, renderArchive());
-  if (pathname === '/settings') return sendHtml(res, renderSettings());
-  if (pathname === '/payment') return sendHtml(res, renderPayment());
-  if (pathname === '/payment-inner') return sendHtml(res, renderPaymentInner());
-  if (pathname === '/help-launcher') return sendHtml(res, renderHelpLauncher());
-  if (pathname === '/help') return sendHtml(res, renderHelp());
-  if (pathname === '/cart') return sendHtml(res, renderCart(url.searchParams.get('mode')));
+  if (pathname === '/') return sendHtml(res, renderHome(isV2));
+  if (pathname === '/billing') return sendHtml(res, renderBilling(isV2));
+  if (pathname === '/checkout') return sendHtml(res, renderCheckout(url.searchParams.get('mode'), isV2));
+  if (pathname === '/archive') return sendHtml(res, renderArchive(isV2));
+  if (pathname === '/settings') return sendHtml(res, renderSettings(isV2));
+  if (pathname === '/payment') return sendHtml(res, renderPayment(isV2));
+  if (pathname === '/payment-inner') return sendHtml(res, renderPaymentInner(isV2));
+  if (pathname === '/payment-card') return sendHtml(res, renderPaymentCard());
+  if (pathname === '/help-launcher') return sendHtml(res, renderHelpLauncher(isV2));
+  if (pathname === '/help') return sendHtml(res, renderHelp(isV2));
+  if (pathname === '/cart') return sendHtml(res, renderCart(url.searchParams.get('mode'), isV2));
 
-  sendHtml(res, page('Not Found', '<h1>404 Not Found</h1>'), 404);
+  sendHtml(res, page('Not Found', '<h1>404 Not Found</h1>', isV2), 404);
 });
 
 server.listen(port, '127.0.0.1', () => {

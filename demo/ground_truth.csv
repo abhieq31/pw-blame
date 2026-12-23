@@ -1,0 +1,15 @@
+test_name,expected_aspect,expected_verdict,note
+adds a todo using Submit button,WEB_APP_COMPLEXITY,TEST_BROKEN,Incidental GUI update: button text Submit -> Save
+clears completed todos via action class,WEB_APP_COMPLEXITY,TEST_BROKEN,Incidental GUI update: class .clear-completed-btn -> .clear-finished-btn
+toggles first todo using structural CSS path,TEST_SCRIPT_DESIGN,TEST_BROKEN,Element locator design: wrapper div breaks nth-child CSS chain
+clicks Checkout button from header,WEB_APP_COMPLEXITY,TEST_BROKEN,DOM element redundancy: duplicate mobile + desktop Checkout buttons
+displays upcoming billing deadline,TEST_SCRIPT_DESIGN,TEST_BROKEN,Test data specificity: hardcoded date and relative time drifted
+completes express checkout workflow,TEST_SCRIPT_DESIGN,TEST_BROKEN,Alignment with application logic: required Accept terms checkbox added
+selects shipping country and city,TEST_SCRIPT_DESIGN,TEST_BROKEN,Interaction readiness: cascading city dropdown loads after 800ms while disabled
+clicks export button below archive list,AUTOMATION_FRAMEWORK,FRAMEWORK_LIMIT,Framework scrolling behavior: lazy-load footer target stays outside viewport until scrolled
+saves notification preferences,EXTERNAL_FACTORS,EXTERNAL,Application-native dynamic pop-ups: cookie/promo modal intercepts pointer events
+enters payment card number in billing iframe,WEB_APP_COMPLEXITY,TEST_BROKEN,Complex iframe structure: payment input moved into nested iframe
+opens Help center in new tab,TEST_SCRIPT_DESIGN,TEST_BROKEN,Cross-window/tab interaction: Help tab opens after async delay
+submits cart checkout to backend API,APP_DEFECT,APP_DEFECT,Server 5xx error: POST /api/checkout returns 500
+calculates cart total accurately,APP_DEFECT,APP_DEFECT,Wrong business result: cart total miscalculated ($55.00 instead of $40.00)
+applies coupon code on cart page,APP_DEFECT,APP_DEFECT,Uncaught page error: TypeError thrown in Apply Coupon handler
