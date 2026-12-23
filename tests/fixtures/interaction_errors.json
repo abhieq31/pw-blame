@@ -1,0 +1,124 @@
+{
+  "suites": [
+    {
+      "title": "interactions.spec.ts",
+      "file": "interactions.spec.ts",
+      "specs": [
+        {
+          "title": "clicks button covered by cookie modal",
+          "file": "interactions.spec.ts",
+          "line": 4,
+          "tests": [
+            {
+              "status": "unexpected",
+              "results": [
+                {
+                  "status": "failed",
+                  "retry": 0,
+                  "error": {
+                    "message": "TimeoutError: locator.click: Timeout 1500ms exceeded.\nCall log:\n  - waiting for locator('#opt-in')\n    - <div role=\"dialog\" class=\"cookie-banner\">…</div> intercepts pointer events"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "clicks button covered by third party ad",
+          "file": "interactions.spec.ts",
+          "line": 10,
+          "tests": [
+            {
+              "status": "unexpected",
+              "results": [
+                {
+                  "status": "failed",
+                  "retry": 0,
+                  "error": {
+                    "message": "TimeoutError: locator.click: Timeout 1500ms exceeded.\nCall log:\n  - waiting for locator('#read-more')\n    - <iframe class=\"ad-slot doubleclick\">…</iframe> intercepts pointer events"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "clicks button covered by generic div",
+          "file": "interactions.spec.ts",
+          "line": 16,
+          "tests": [
+            {
+              "status": "unexpected",
+              "results": [
+                {
+                  "status": "failed",
+                  "retry": 0,
+                  "error": {
+                    "message": "TimeoutError: locator.click: Timeout 1500ms exceeded.\nCall log:\n  - waiting for locator('#next')\n    - <div class=\"spinner-layer\">…</div> intercepts pointer events"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "clicks offscreen footer button",
+          "file": "interactions.spec.ts",
+          "line": 22,
+          "tests": [
+            {
+              "status": "unexpected",
+              "results": [
+                {
+                  "status": "failed",
+                  "retry": 0,
+                  "error": {
+                    "message": "TimeoutError: locator.click: Timeout 1500ms exceeded.\nCall log:\n  - waiting for locator('#download')\n    - element is outside of the viewport"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "selects option while disabled",
+          "file": "interactions.spec.ts",
+          "line": 28,
+          "tests": [
+            {
+              "status": "unexpected",
+              "results": [
+                {
+                  "status": "failed",
+                  "retry": 0,
+                  "error": {
+                    "message": "TimeoutError: locator.selectOption: Timeout 400ms exceeded.\nCall log:\n  - waiting for locator('#region')\n    - element is not enabled"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "waits for new popup tab",
+          "file": "interactions.spec.ts",
+          "line": 34,
+          "tests": [
+            {
+              "status": "unexpected",
+              "results": [
+                {
+                  "status": "failed",
+                  "retry": 0,
+                  "error": {
+                    "message": "TimeoutError: page.waitForEvent: Timeout 500ms exceeded while waiting for event \"popup\"\nwaiting for event \"popup\""
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "suites": [
+    {
+      "title": "unknown.spec.ts",
+      "file": "unknown.spec.ts",
+      "specs": [
+        {
+          "title": "hits mysterious internal failure",
+          "file": "unknown.spec.ts",
+          "line": 7,
+          "tests": [
+            {
+              "status": "unexpected",
+              "results": [
+                {
+                  "status": "failed",
+                  "retry": 0,
+                  "error": {
+                    "message": "CustomError: widget handshake aborted unexpectedly"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,111 @@
+{
+  "suites": [
+    {
+      "title": "design.spec.ts",
+      "file": "design.spec.ts",
+      "specs": [
+        {
+          "title": "uses fragile nth-child selector",
+          "file": "design.spec.ts",
+          "line": 4,
+          "tests": [
+            {
+              "status": "unexpected",
+              "results": [
+                {
+                  "status": "failed",
+                  "retry": 0,
+                  "error": {
+                    "message": "Test timeout of 5000ms exceeded."
+                  },
+                  "errors": [
+                    { "message": "Test timeout of 5000ms exceeded." },
+                    {
+                      "message": "Error: locator.click: Test timeout of 5000ms exceeded.\nCall log:\n  - waiting for locator('main > section > ul > li:nth-child(1) > button.item')"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "checks outdated date string",
+          "file": "design.spec.ts",
+          "line": 10,
+          "tests": [
+            {
+              "status": "unexpected",
+              "results": [
+                {
+                  "status": "failed",
+                  "retry": 0,
+                  "error": {
+                    "message": "Error: expect(locator).toHaveText(expected) failed\nLocator: locator('#renewal')\nExpected: \"Renews 2024-11-01 (3 days left)\"\nReceived: \"Renews 2026-02-14 (8 days left)\"\nCall log:\n  - waiting for locator('#renewal')\n    4 x locator resolved to <p id=\"renewal\">Renews 2026-02-14 (8 days left)</p>"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "skips new required terms step",
+          "file": "design.spec.ts",
+          "line": 16,
+          "tests": [
+            {
+              "status": "unexpected",
+              "results": [
+                {
+                  "status": "failed",
+                  "retry": 0,
+                  "error": {
+                    "message": "Error: expect(locator).toHaveText(expected) failed\nLocator: locator('#status')\nExpected: \"Done\"\nReceived: \"Please accept the terms and conditions first\"\nCall log:\n  - waiting for locator('#status')\n    4 x locator resolved to <p id=\"status\">Please accept the terms and conditions first</p>"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "fills field inside nested iframe",
+          "file": "design.spec.ts",
+          "line": 22,
+          "tests": [
+            {
+              "status": "unexpected",
+              "results": [
+                {
+                  "status": "failed",
+                  "retry": 0,
+                  "error": {
+                    "message": "Error: locator.fill: Test timeout of 5000ms exceeded.\nCall log:\n  - waiting for locator('#outer-frame').contentFrame().locator('#secret')"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "targets element in shadow root",
+          "file": "design.spec.ts",
+          "line": 28,
+          "tests": [
+            {
+              "status": "unexpected",
+              "results": [
+                {
+                  "status": "failed",
+                  "retry": 0,
+                  "error": {
+                    "message": "Error: XPath selector cannot pierce closed shadow root"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

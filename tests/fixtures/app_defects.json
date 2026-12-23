@@ -1,0 +1,67 @@
+{
+  "suites": [
+    {
+      "title": "checkout.spec.ts",
+      "file": "checkout.spec.ts",
+      "specs": [
+        {
+          "title": "submits order with backend failure",
+          "file": "checkout.spec.ts",
+          "line": 10,
+          "tests": [
+            {
+              "status": "unexpected",
+              "results": [
+                {
+                  "status": "failed",
+                  "retry": 0,
+                  "error": {
+                    "message": "Error: POST /api/orders returned HTTP 503 Service Unavailable"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "handles uncaught runtime exception",
+          "file": "checkout.spec.ts",
+          "line": 18,
+          "tests": [
+            {
+              "status": "unexpected",
+              "results": [
+                {
+                  "status": "failed",
+                  "retry": 0,
+                  "error": {
+                    "message": "pageerror: Uncaught TypeError: Cannot read properties of undefined (reading 'map')"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "computes invoice total",
+          "file": "checkout.spec.ts",
+          "line": 25,
+          "tests": [
+            {
+              "status": "unexpected",
+              "results": [
+                {
+                  "status": "failed",
+                  "retry": 0,
+                  "error": {
+                    "message": "Error: expect(locator).toHaveText(expected) failed\nLocator: locator('#total')\nExpected: \"$20.00\"\nReceived: \"$35.00\"\nCall log:\n  - waiting for locator('#total')\n    5 x locator resolved to <strong id=\"total\">$35.00</strong>"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

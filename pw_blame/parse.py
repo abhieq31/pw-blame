@@ -154,13 +154,25 @@ def _is_flaky_test(test: dict[str, Any], results: list[dict[str, Any]]) -> bool:
 
 
 def _extract_error_fields(result: dict[str, Any]) -> tuple[str, str, str]:
-    error = result.get("error")
-    if not isinstance(error, dict):
-        errors = result.get("errors")
-        if isinstance(errors, list) and errors and isinstance(errors[0], dict):
-            error = errors[0]
-        else:
-            error = {}
+    error = result.get("error") if isinstance(result.get("error"), dict) else None
+    errors = result.get("errors")
+    candidates = (
+        [item for item in errors if isinstance(item, dict)] if isinstance(errors, list) else []
+    )
+
+    if error is None and candidates:
+        error = candidates[0]
+    elif error is not None and candidates:
+        base_msg = strip_ansi(str(error.get("message") or "")).strip()
+        if base_msg.startswith("Test timeout of ") and "Call log:" not in base_msg:
+            for cand in candidates:
+                cand_msg = strip_ansi(str(cand.get("message") or ""))
+                if "Call log:" in cand_msg or "waiting for " in cand_msg:
+                    error = cand
+                    break
+
+    if error is None:
+        error = {}
     message = strip_ansi(str(error.get("message") or ""))
     stack = strip_ansi(str(error.get("stack") or ""))
     snippet = strip_ansi(str(error.get("snippet") or ""))
