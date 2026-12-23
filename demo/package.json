@@ -1,0 +1,15 @@
+{
+  "name": "pw-blame-demo",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start:v1": "node app/server.mjs --version=v1 --port=3100",
+    "start:v2": "node app/server.mjs --version=v2 --port=3101",
+    "test:v1": "APP_VERSION=v1 PORT=3100 npx playwright test",
+    "test:v2": "APP_VERSION=v2 PORT=3101 npx playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2"
+  }
+}
