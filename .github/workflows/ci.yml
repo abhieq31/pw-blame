@@ -55,7 +55,15 @@ jobs:
       - name: Triage demo v2 report with pw-blame
         run: pw-blame demo/report.json --trace-dir demo/test-results --md demo/triage.md --json demo/triage.json
 
-      - name: Evaluate against ground truth
+      - name: Run demo v3 (held-out expected failures)
+        working-directory: demo
+        continue-on-error: true
+        env:
+          APP_VERSION: v3
+          PORT: "3102"
+        run: npx playwright test
+
+      - name: Evaluate against ground truth (v2 + held-out v3)
         run: python eval/run_eval.py
 
       - name: Upload triage and evaluation artifacts
@@ -64,5 +72,6 @@ jobs:
           name: pw-blame-demo-artifacts
           path: |
             demo/report.json
+            demo/report_v3.json
             demo/triage.md
             eval/RESULTS.md

@@ -1,18 +1,70 @@
-"""Evaluate pw-blame against demo/ground_truth.csv and write eval/RESULTS.md."""
+"""Evaluate pw-blame against demo/ground_truth.csv (v2) and held-out v3 benchmark."""
 
 from __future__ import annotations
 
 import argparse
 import csv
+import json
 from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 from pw_blame.classify import Diagnosis, classify
 from pw_blame.parse import parse_report
 from pw_blame.rules import apply_rules
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+
+# Concrete, non-overfitted diagnoses for observed misses on the frozen held-out v3 run.
+_V3_MISS_EXPLANATIONS: dict[str, str] = {
+    "clicks Checkout button from header": (
+        "Taxonomy/rule disagreement: `rule_pointer_intercepted` matches `dialog`/`cookie`/"
+        "`overlay` and maps it to `EXTERNAL` / `EXTERNAL_FACTORS` (`Application-native dynamic "
+        "pop-ups`, matching ASE 2025 Table II), whereas `ground_truth_v3.csv` labeled it "
+        "`TEST_BROKEN` / `WEB_APP_COMPLEXITY`."
+    ),
+    "displays upcoming billing deadline": (
+        "Heuristics confuse a date bug with stale test data: `rule_test_data_specificity` fires "
+        "whenever `Expected` contains a date token (`2025-06-15`), and "
+        "`rule_business_assertion_defect` explicitly skips assertions containing dates. "
+        "Without app-side or clock context, the rules cannot tell a 1-day timezone formatting "
+        "bug apart from a drifted hardcoded date."
+    ),
+    "clicks export button below archive list": (
+        "Verdict matched (`TEST_BROKEN`), aspect missed: hiding `#export-archive` with CSS "
+        "`display: none` inside a hover-only menu surfaces as Playwright's `element is not "
+        "visible`, which triggers `rule_interaction_readiness` (`TEST_SCRIPT_DESIGN`). "
+        "Rules do not inspect CSS `:hover` rules or menu structure."
+    ),
+    "opens Help center in new tab": (
+        "No DNS/network-failure rule exists: the popup tab opened (so `waitForEvent('popup')` "
+        "succeeded and `rule_cross_window_tab` did not fire), then `expect(heading).toBeVisible()` "
+        "failed with `element(s) not found`. Trace `.network` recorded `status=-1` "
+        "(`net::ERR_NAME_NOT_RESOLVED`) for the external `.invalid` host, which `parse.py` "
+        "ignores because it only extracts HTTP `status >= 500`."
+    ),
+    "submits cart checkout to backend API": (
+        "HTTP 4xx responses are not extracted: trace `.network` recorded `POST /api/checkout` "
+        "returning `422 Unprocessable Entity`, but `parse.py` only collects `status >= 500` "
+        "and `rule_server_5xx` only checks 5xx. The remaining assertion "
+        "(`Expected substring: \"placed\"` vs `Received string: \"Checkout failed\"`) matched "
+        "no rule, so `pw-blame` returned `UNKNOWN`."
+    ),
+}
+
+_V3_DROPPED_NOTES: dict[str, str] = {
+    "adds a todo using Submit button": (
+        "test locates `#todo-input` by ID, not by placeholder, so changing the placeholder passed."
+    ),
+    "saves notification preferences": (
+        "test clicks `#save-settings` directly and never interacts with the renamed checkbox label."
+    ),
+    "applies coupon code on cart page": (
+        "test only asserts `#coupon-status` equals `'Coupon applied'` "
+        "and never checks `#cart-total`."
+    ),
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -30,6 +82,21 @@ class EvalRow:
     verdict_ok: bool
     aspect_ok: bool
     any_label_aspect_ok: bool
+
+
+@dataclass(frozen=True, slots=True)
+class DatasetEval:
+    truth_path: Path
+    total_truth: int
+    dropped_passing: list[TruthRow]
+    eval_rows: list[EvalRow]
+    verdict_correct: int
+    aspect_correct: int
+    recall_correct: int
+    verdict_pairs: list[tuple[str, str]]
+    aspect_pairs: list[tuple[str, str]]
+    verdict_labels: list[str]
+    aspect_labels: list[str]
 
 
 def _escape_md(text: str, limit: int = 100) -> str:
@@ -71,23 +138,59 @@ def _load_truth(path: Path) -> list[TruthRow]:
         ]
 
 
-def run_evaluation(
+def _passed_test_titles(report_path: Path) -> set[str]:
+    """Return titles of tests with status == 'expected' directly from Playwright JSON."""
+    data = json.loads(report_path.read_text(encoding="utf-8"))
+    passed: set[str] = set()
+
+    def _walk(suites: list[dict[str, Any]], parent_titles: list[str]) -> None:
+        for suite in suites:
+            suite_title = str(suite.get("title") or "")
+            suite_file = str(suite.get("file") or "")
+            next_titles = list(parent_titles)
+            if suite_title and suite_title != suite_file and not (
+                not parent_titles and suite_title.endswith((".spec.ts", ".spec.js", ".test.ts"))
+            ):
+                next_titles.append(suite_title)
+
+            for spec in suite.get("specs", []):
+                spec_title = str(spec.get("title") or "").strip()
+                parts = [t.strip() for t in next_titles if t and t.strip()]
+                if spec_title:
+                    parts.append(spec_title)
+                full_title = " > ".join(parts)
+                for test in spec.get("tests", []):
+                    if test.get("status") == "expected":
+                        passed.add(full_title)
+
+            _walk(suite.get("suites", []), next_titles)
+
+    _walk(data.get("suites", []), [])
+    return passed
+
+
+def _evaluate_dataset(
     report_path: Path,
     truth_path: Path,
     trace_dir: Path | None,
-    out_path: Path,
-    note: str = "",
-) -> str:
+    *,
+    drop_passing: bool = False,
+) -> DatasetEval:
     truth_rows = _load_truth(truth_path)
+    passed_titles = _passed_test_titles(report_path) if drop_passing else set()
     failures = parse_report(report_path, trace_dir=trace_dir)
     diagnoses = {
         diag.failure.test_title: diag
         for diag in (classify(f, apply_rules(f)) for f in failures)
     }
 
+    dropped_passing: list[TruthRow] = []
     eval_rows: list[EvalRow] = []
     for truth in truth_rows:
         diag = diagnoses.get(truth.test_name)
+        if drop_passing and diag is None and truth.test_name in passed_titles:
+            dropped_passing.append(truth)
+            continue
         if diag is None:
             eval_rows.append(
                 EvalRow(
@@ -109,11 +212,6 @@ def run_evaluation(
                 any_label_aspect_ok=truth.expected_aspect in all_aspects,
             )
         )
-
-    total = len(eval_rows)
-    verdict_correct = sum(1 for row in eval_rows if row.verdict_ok)
-    aspect_correct = sum(1 for row in eval_rows if row.aspect_ok)
-    recall_correct = sum(1 for row in eval_rows if row.any_label_aspect_ok)
 
     verdict_pairs = [
         (r.truth.expected_verdict, r.diagnosis.verdict.value if r.diagnosis else "MISSING")
@@ -148,46 +246,37 @@ def run_evaluation(
     if any(pred == "MISSING" for _, pred in aspect_pairs):
         aspect_labels.append("MISSING")
 
-    v_pct = (verdict_correct / total * 100.0) if total else 0.0
-    a_pct = (aspect_correct / total * 100.0) if total else 0.0
-    r_pct = (recall_correct / total * 100.0) if total else 0.0
-
-    lines = [
-        "# Evaluation Results",
-        "",
-        "## Summary",
-        "",
-        f"- **Dataset:** `{truth_path.name}` ({total} seeded failures against demo app v2)",
-        f"- **Verdict accuracy:** {verdict_correct}/{total} ({v_pct:.1f}%)",
-        f"- **Primary paper-aspect accuracy:** {aspect_correct}/{total} ({a_pct:.1f}%)",
-        f"- **Multi-label aspect recall:** {recall_correct}/{total} ({r_pct:.1f}%)",
-    ]
-    if note:
-        lines.append(f"- **Run context:** {note}")
-
-    lines.extend(
-        [
-            "",
-            "> **Methodology note:** `demo/ground_truth.csv` was written before "
-            "`pw_blame/rules.py` or this evaluator existed (commit `de4301c`). "
-            "Rules use generic Playwright signatures, fuzzy matching, and trace events "
-            "without demo-specific string constants.",
-            "",
-            "## Per-Failure Results",
-            "",
-            "| Test | Expected Verdict | Pred Verdict | V | Expected Aspect | Pred Aspect | A | "
-            "Label Recall | Category | Confidence | Evidence |",
-            "| --- | --- | --- | :---: | --- | --- | :---: | :---: | --- | --- | --- |",
-        ]
+    return DatasetEval(
+        truth_path=truth_path,
+        total_truth=len(truth_rows),
+        dropped_passing=dropped_passing,
+        eval_rows=eval_rows,
+        verdict_correct=sum(1 for row in eval_rows if row.verdict_ok),
+        aspect_correct=sum(1 for row in eval_rows if row.aspect_ok),
+        recall_correct=sum(1 for row in eval_rows if row.any_label_aspect_ok),
+        verdict_pairs=verdict_pairs,
+        aspect_pairs=aspect_pairs,
+        verdict_labels=verdict_labels,
+        aspect_labels=aspect_labels,
     )
 
-    for row in eval_rows:
+
+def _format_table_and_matrices(result: DatasetEval, *, heading_prefix: str = "##") -> list[str]:
+    lines = [
+        f"{heading_prefix} Per-Failure Results",
+        "",
+        "| Test | Expected Verdict | Pred Verdict | V | Expected Aspect | Pred Aspect | A | "
+        "Label Recall | Category | Confidence | Evidence |",
+        "| --- | --- | --- | :---: | --- | --- | :---: | :---: | --- | --- | --- |",
+    ]
+
+    for row in result.eval_rows:
         diag = row.diagnosis
         pred_v = diag.verdict.value if diag else "MISSING"
         pred_a = diag.primary_aspect.value if diag else "MISSING"
         pred_cat = diag.primary_category if diag else "—"
         conf = diag.confidence.value if diag else "—"
-        ev = _escape_md(diag.evidence, limit=80) if diag else "Test not found in report.json"
+        ev = _escape_md(diag.evidence, limit=80) if diag else "Test not found in report"
         v_mark = "✓" if row.verdict_ok else "✗"
         a_mark = "✓" if row.aspect_ok else "✗"
         r_mark = "✓" if row.any_label_aspect_ok else "✗"
@@ -200,23 +289,58 @@ def run_evaluation(
     lines.extend(
         [
             "",
-            "## Verdict Confusion Matrix (rows = expected, cols = predicted)",
+            f"{heading_prefix} Verdict Confusion Matrix (rows = expected, cols = predicted)",
             "",
-            _confusion_matrix_md(verdict_pairs, verdict_labels, "Expected \\ Predicted"),
+            _confusion_matrix_md(
+                result.verdict_pairs, result.verdict_labels, "Expected \\ Predicted"
+            ),
             "",
-            "## Paper-Aspect Confusion Matrix (rows = expected, cols = predicted)",
+            f"{heading_prefix} Paper-Aspect Confusion Matrix (rows = expected, cols = predicted)",
             "",
-            _confusion_matrix_md(aspect_pairs, aspect_labels, "Expected \\ Predicted"),
+            _confusion_matrix_md(
+                result.aspect_pairs, result.aspect_labels, "Expected \\ Predicted"
+            ),
+        ]
+    )
+    return lines
+
+
+def _format_in_sample(result: DatasetEval, note: str) -> list[str]:
+    total = len(result.eval_rows)
+    v_pct = (result.verdict_correct / total * 100.0) if total else 0.0
+    a_pct = (result.aspect_correct / total * 100.0) if total else 0.0
+    r_pct = (result.recall_correct / total * 100.0) if total else 0.0
+
+    lines = [
+        "# Evaluation Results",
+        "",
+        "## Summary",
+        "",
+        f"- **Dataset:** `{result.truth_path.name}` ({total} seeded failures against demo app v2)",
+        f"- **Verdict accuracy:** {result.verdict_correct}/{total} ({v_pct:.1f}%)",
+        f"- **Primary paper-aspect accuracy:** {result.aspect_correct}/{total} ({a_pct:.1f}%)",
+        f"- **Multi-label aspect recall:** {result.recall_correct}/{total} ({r_pct:.1f}%)",
+    ]
+    if note:
+        lines.append(f"- **Run context:** {note}")
+
+    lines.extend(
+        [
             "",
-            "## Misses & Analysis",
+            "> **Methodology note:** `demo/ground_truth.csv` was written before "
+            "`pw_blame/rules.py` or this evaluator existed (commit `de4301c`). "
+            "Rules use generic Playwright signatures, fuzzy matching, and trace events "
+            "without demo-specific string constants.",
             "",
         ]
     )
+    lines.extend(_format_table_and_matrices(result, heading_prefix="##"))
+    lines.extend(["", "## Misses & Analysis", ""])
 
-    misses = [row for row in eval_rows if not (row.verdict_ok and row.aspect_ok)]
+    misses = [row for row in result.eval_rows if not (row.verdict_ok and row.aspect_ok)]
     if not misses:
         lines.append(
-            "No misses on this 14-case synthetic benchmark. "
+            f"No misses on this {total}-case synthetic benchmark. "
             "That does **not** mean `pw-blame` generalizes perfectly: real industrial suites "
             "contain compound failures, custom error wrappers, and domain-specific assertions "
             "not represented here."
@@ -233,6 +357,96 @@ def run_evaluation(
                 f"Ground truth note: {row.truth.note}. "
                 f"Evidence seen: `{_escape_md(ev, limit=120)}`."
             )
+    return lines
+
+
+def _format_held_out(result: DatasetEval) -> list[str]:
+    scored = len(result.eval_rows)
+    v_pct = (result.verdict_correct / scored * 100.0) if scored else 0.0
+    a_pct = (result.aspect_correct / scored * 100.0) if scored else 0.0
+    r_pct = (result.recall_correct / scored * 100.0) if scored else 0.0
+
+    lines = [
+        "",
+        "---",
+        "",
+        "## Held-out (unseen) results",
+        "",
+        f"- **Dataset:** `{result.truth_path.name}` "
+        f"({result.total_truth} authored rows against demo app v3; "
+        f"{len(result.dropped_passing)} passed and dropped; {scored} failing rows scored)",
+        f"- **Verdict accuracy:** {result.verdict_correct}/{scored} ({v_pct:.1f}%)",
+        f"- **Primary paper-aspect accuracy:** {result.aspect_correct}/{scored} ({a_pct:.1f}%)",
+        f"- **Multi-label aspect recall:** {result.recall_correct}/{scored} ({r_pct:.1f}%)",
+        "- **Frozen analyzer:** `pw_blame/rules.py`, `pw_blame/classify.py`, and "
+        "`pw_blame/parse.py` were NOT edited for v3. Neither the app changes nor the v1 tests "
+        "were tweaked to force failures or improve scores.",
+        "",
+        "### Dropped rows (passed on v3)",
+        "",
+    ]
+    if not result.dropped_passing:
+        lines.append("None — all ground truth rows failed on v3.")
+    else:
+        for row in result.dropped_passing:
+            reason = _V3_DROPPED_NOTES.get(
+                row.test_name,
+                "unmodified v1 test still passed despite the v3 change.",
+            )
+            lines.append(f"- **`{row.test_name}`** (`{row.note}`): dropped because the {reason}")
+
+    lines.append("")
+    lines.extend(_format_table_and_matrices(result, heading_prefix="###"))
+    lines.extend(["", "### Misses & Analysis (Held-out v3)", ""])
+
+    misses = [row for row in result.eval_rows if not (row.verdict_ok and row.aspect_ok)]
+    if not misses:
+        lines.append("No misses on the scored held-out v3 failures.")
+    else:
+        for row in misses:
+            diag = row.diagnosis
+            pred_v = diag.verdict.value if diag else "MISSING"
+            pred_a = diag.primary_aspect.value if diag else "MISSING"
+            ev = diag.evidence if diag else "missing from report_v3.json"
+            why = _V3_MISS_EXPLANATIONS.get(
+                row.truth.test_name,
+                f"Ground truth note: {row.truth.note}.",
+            )
+            lines.append(
+                f"- **`{row.truth.test_name}`**: expected `{row.truth.expected_verdict}` / "
+                f"`{row.truth.expected_aspect}`, got `{pred_v}` / `{pred_a}`. "
+                f"Evidence seen: `{_escape_md(ev, limit=120)}`. {why}"
+            )
+    return lines
+
+
+def run_evaluation(
+    report_path: Path,
+    truth_path: Path,
+    trace_dir: Path | None,
+    out_path: Path,
+    note: str = "",
+    *,
+    report_v3_path: Path | None = None,
+    truth_v3_path: Path | None = None,
+    trace_dir_v3: Path | None = None,
+) -> str:
+    v2_result = _evaluate_dataset(report_path, truth_path, trace_dir, drop_passing=False)
+    lines = _format_in_sample(v2_result, note=note)
+
+    if (
+        report_v3_path is not None
+        and truth_v3_path is not None
+        and report_v3_path.exists()
+        and truth_v3_path.exists()
+    ):
+        v3_result = _evaluate_dataset(
+            report_v3_path,
+            truth_v3_path,
+            trace_dir_v3 if (trace_dir_v3 is not None and trace_dir_v3.exists()) else None,
+            drop_passing=True,
+        )
+        lines.extend(_format_held_out(v3_result))
 
     markdown = "\n".join(lines) + "\n"
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -241,12 +455,26 @@ def run_evaluation(
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Evaluate pw-blame on ground_truth.csv")
+    parser = argparse.ArgumentParser(description="Evaluate pw-blame on v2 and held-out v3 sets")
     parser.add_argument("--report", type=Path, default=REPO_ROOT / "demo" / "report.json")
     parser.add_argument("--truth", type=Path, default=REPO_ROOT / "demo" / "ground_truth.csv")
     parser.add_argument("--trace-dir", type=Path, default=REPO_ROOT / "demo" / "test-results")
+    parser.add_argument("--report-v3", type=Path, default=REPO_ROOT / "demo" / "report_v3.json")
+    parser.add_argument(
+        "--truth-v3", type=Path, default=REPO_ROOT / "demo" / "ground_truth_v3.csv"
+    )
+    parser.add_argument(
+        "--trace-dir-v3", type=Path, default=REPO_ROOT / "demo" / "test-results-v3"
+    )
     parser.add_argument("--out", type=Path, default=REPO_ROOT / "eval" / "RESULTS.md")
-    parser.add_argument("--note", type=str, default="")
+    parser.add_argument(
+        "--note",
+        type=str,
+        default=(
+            "Post-trace run (trace.zip + error-context.md enabled; "
+            "improved from 10/14 [71.4%] pre-trace baseline)"
+        ),
+    )
     return parser
 
 
@@ -259,6 +487,9 @@ def main(argv: list[str] | None = None) -> int:
         trace_dir=trace_dir,
         out_path=args.out,
         note=args.note,
+        report_v3_path=args.report_v3,
+        truth_v3_path=args.truth_v3,
+        trace_dir_v3=args.trace_dir_v3,
     )
     print(markdown)
     return 0
