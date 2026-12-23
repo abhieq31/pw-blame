@@ -711,19 +711,26 @@ def rule_incidental_gui_update(failure: Failure) -> list[Label]:
                     )
                 ]
 
-    # 3) Single CSS class locator with a fuzzy-matching renamed class in DOM.
+    # 3) Single CSS class locator with a fuzzy or token-synonym renamed class in DOM.
     class_match = _CLASS_LOCATOR_RE.search(locator)
     if class_match:
         target_cls = class_match.group(1)
         best_cls: str | None = None
-        best_ratio = 0.0
+        best_score = 0.0
+        best_reason = ""
         for cand_cls in trace.dom_classes:
             if cand_cls == target_cls:
                 continue
             ratio = difflib.SequenceMatcher(None, target_cls.lower(), cand_cls.lower()).ratio()
-            if ratio >= 0.65 and ratio > best_ratio:
-                best_ratio = ratio
+            token_score = _class_token_similarity(target_cls, cand_cls)
+            if ratio >= 0.65 and ratio >= token_score and ratio > best_score:
+                best_score = ratio
                 best_cls = cand_cls
+                best_reason = f"similarity {ratio:.2f}"
+            elif token_score >= 0.5 and token_score > best_score:
+                best_score = token_score
+                best_cls = cand_cls
+                best_reason = f"token/synonym overlap {token_score:.2f}"
         if best_cls:
             return [
                 Label(
@@ -731,8 +738,7 @@ def rule_incidental_gui_update(failure: Failure) -> list[Label]:
                     aspect=Aspect.WEB_APP_COMPLEXITY,
                     category="Incidental GUI update",
                     evidence=(
-                        f"Class '.{target_cls}' missing; DOM has '.{best_cls}' "
-                        f"(similarity {best_ratio:.2f})"
+                        f"Class '.{target_cls}' missing; DOM has '.{best_cls}' ({best_reason})"
                     ),
                     suggested_fix=(
                         "Avoid coupling tests to CSS classes; use getByRole() or data-testid "
@@ -744,6 +750,19 @@ def rule_incidental_gui_update(failure: Failure) -> list[Label]:
             ]
 
     return []
+
+
+def _class_token_similarity(left: str, right: str) -> float:
+    """Measure overlap between kebab/snake class tokens, allowing UI synonym pairs."""
+    left_tokens = [tok for tok in re.split(r"[-_]+", left.lower()) if tok]
+    right_tokens = [tok for tok in re.split(r"[-_]+", right.lower()) if tok]
+    if len(left_tokens) < 2 or len(right_tokens) < 2:
+        return 0.0
+    matched = 0
+    for tok in left_tokens:
+        if any(tok == other or _is_synonym_pair(tok, other) for other in right_tokens):
+            matched += 1
+    return matched / max(len(left_tokens), len(right_tokens))
 
 
 RULES: tuple[RuleFn, ...] = (

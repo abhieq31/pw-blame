@@ -185,6 +185,15 @@ def test_incidental_gui_update_role_synonym_and_class_fuzzy_match() -> None:
     assert len(cls_labels) == 1
     assert "archive-entry-btn" in cls_labels[0].evidence
 
+    syn_cls_failure = _make_failure(
+        locator="locator('.delete-draft-btn')",
+        error_message="Call log:\n  - waiting for locator('.delete-draft-btn')",
+        trace_data=TraceData(dom_classes=["remove-draft-btn"]),
+    )
+    syn_labels = rule_incidental_gui_update(syn_cls_failure)
+    assert len(syn_labels) == 1
+    assert "remove-draft-btn" in syn_labels[0].evidence
+
 
 def test_unknown_fixture_matches_no_rules() -> None:
     failure = parse_report(FIXTURES / "unknown_failure.json")[0]
