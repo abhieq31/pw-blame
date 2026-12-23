@@ -3,19 +3,31 @@
 from __future__ import annotations
 
 import argparse
+import os
+import sys
 from pathlib import Path
 
 from rich.console import Console
 
 from pw_blame.classify import Diagnosis, classify
+from pw_blame.llm import explain_diagnosis
 from pw_blame.parse import parse_report
 from pw_blame.report import render_json, render_markdown, render_terminal_table
 from pw_blame.rules import apply_rules
 
 
 def _explain_if_enabled(diagnoses: list[Diagnosis], enabled: bool) -> None:
-    """Optional LLM explain hook (populated in llm.py)."""
-    _ = (diagnoses, enabled)
+    """Attach optional Gemini explanations without modifying rule verdicts."""
+    if not enabled or not diagnoses:
+        return
+    if not os.environ.get("GEMINI_API_KEY", "").strip():
+        print(
+            "pw-blame: --explain skipped (GEMINI_API_KEY is not set).",
+            file=sys.stderr,
+        )
+        return
+    for diag in diagnoses:
+        diag.llm_explanation = explain_diagnosis(diag)
 
 
 def triage_report(
