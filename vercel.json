@@ -1,0 +1,17 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "api/triage.py": {
+      "excludeFiles": "{demo/**,tests/**,eval/**,public/**}"
+    }
+  },
+  "redirects": [
+    { "source": "/", "destination": "/pw-blame", "permanent": false }
+  ],
+  "rewrites": [
+    { "source": "/pw-blame/api/triage", "destination": "/api/triage" },
+    { "source": "/pw-blame/samples/:file*", "destination": "/samples/:file*" },
+    { "source": "/pw-blame", "destination": "/index.html" },
+    { "source": "/pw-blame/", "destination": "/index.html" }
+  ]
+}

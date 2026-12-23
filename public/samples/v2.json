@@ -1,0 +1,1556 @@
+{
+  "id": "v2",
+  "label": "Demo v2 \u2014 14 in-sample failures",
+  "description": "Controlled v1 \u2192 v2 experiment across ASE 2025 Table II + APP_DEFECT (14/14 post-trace).",
+  "failures": [
+    {
+      "test_title": "adds a todo using Submit button",
+      "file": "todo-checkout.spec.ts",
+      "line": 3,
+      "error_message": "Error: locator.click: Test timeout of 5000ms exceeded.\nCall log:\n  - waiting for getByRole('button', { name: 'Submit' })\n\n\n  4 |   await page.goto('/');\n  5 |   await page.locator('#todo-input').fill('Buy milk');\n> 6 |   await page.getByRole('button', { name: 'Submit' }).click();\n    |                                                      ^\n  7 |   await expect(page.locator('#todo-status')).toHaveText('Added: Buy milk');\n  8 | });\n  9 |\n    at demo/tests/todo-checkout.spec.ts:6:54",
+      "error_stack": "",
+      "error_snippet": "",
+      "failed_step": null,
+      "locator": "getByRole('button', { name: 'Submit' })",
+      "status": "unexpected",
+      "retries": 0,
+      "flaky": false,
+      "stdout": "",
+      "stderr": "",
+      "trace_data": {
+        "network_5xx": [],
+        "network_4xx": [],
+        "network_failures": [],
+        "page_errors": [],
+        "dom_texts": [
+          "Todos",
+          "Billing",
+          "Express",
+          "Shipping",
+          "Archive",
+          "Settings",
+          "Payment",
+          "Help",
+          "Cart",
+          "Checkout",
+          "Tasks",
+          "Add a task",
+          "Save",
+          "Clear Done",
+          "Mark done"
+        ],
+        "dom_classes": [
+          "header-actions",
+          "checkout-mobile",
+          "checkout-desktop",
+          "clear-finished-btn",
+          "todo-panel",
+          "todo-list",
+          "todo-item-card",
+          "toggle-btn",
+          "status"
+        ],
+        "dom_ids": [
+          "todo-form",
+          "todo-input",
+          "todo-status"
+        ],
+        "dom_roles": [
+          [
+            "link",
+            "Todos"
+          ],
+          [
+            "link",
+            "Billing"
+          ],
+          [
+            "link",
+            "Express"
+          ],
+          [
+            "link",
+            "Shipping"
+          ],
+          [
+            "link",
+            "Archive"
+          ],
+          [
+            "link",
+            "Settings"
+          ],
+          [
+            "link",
+            "Payment"
+          ],
+          [
+            "link",
+            "Help"
+          ],
+          [
+            "link",
+            "Cart"
+          ],
+          [
+            "button",
+            "Checkout"
+          ],
+          [
+            "heading",
+            "Tasks"
+          ],
+          [
+            "textbox",
+            "Add a task"
+          ],
+          [
+            "button",
+            "Save"
+          ],
+          [
+            "button",
+            "Clear Done"
+          ],
+          [
+            "button",
+            "Mark done"
+          ]
+        ],
+        "iframe_texts": [],
+        "iframe_ids": [],
+        "iframe_classes": [],
+        "has_iframe": false,
+        "nested_iframe_depth": 0
+      },
+      "project_name": ""
+    },
+    {
+      "test_title": "clears completed todos via action class",
+      "file": "todo-checkout.spec.ts",
+      "line": 10,
+      "error_message": "Error: locator.click: Test timeout of 5000ms exceeded.\nCall log:\n  - waiting for locator('.clear-completed-btn')\n\n\n  10 | test('clears completed todos via action class', async ({ page }) => {\n  11 |   await page.goto('/');\n> 12 |   await page.locator('.clear-completed-btn').click();\n     |                                              ^\n  13 |   await expect(page.locator('#todo-status')).toHaveText('Cleared completed tasks');\n  14 | });\n  15 |\n    at demo/tests/todo-checkout.spec.ts:12:46",
+      "error_stack": "",
+      "error_snippet": "",
+      "failed_step": null,
+      "locator": "locator('.clear-completed-btn')",
+      "status": "unexpected",
+      "retries": 0,
+      "flaky": false,
+      "stdout": "",
+      "stderr": "",
+      "trace_data": {
+        "network_5xx": [],
+        "network_4xx": [],
+        "network_failures": [],
+        "page_errors": [],
+        "dom_texts": [
+          "Todos",
+          "Billing",
+          "Express",
+          "Shipping",
+          "Archive",
+          "Settings",
+          "Payment",
+          "Help",
+          "Cart",
+          "Checkout",
+          "Tasks",
+          "Add a task",
+          "Save",
+          "Clear Done",
+          "Mark done"
+        ],
+        "dom_classes": [
+          "header-actions",
+          "checkout-mobile",
+          "checkout-desktop",
+          "clear-finished-btn",
+          "todo-panel",
+          "todo-list",
+          "todo-item-card",
+          "toggle-btn",
+          "status"
+        ],
+        "dom_ids": [
+          "todo-form",
+          "todo-input",
+          "todo-status"
+        ],
+        "dom_roles": [
+          [
+            "link",
+            "Todos"
+          ],
+          [
+            "link",
+            "Billing"
+          ],
+          [
+            "link",
+            "Express"
+          ],
+          [
+            "link",
+            "Shipping"
+          ],
+          [
+            "link",
+            "Archive"
+          ],
+          [
+            "link",
+            "Settings"
+          ],
+          [
+            "link",
+            "Payment"
+          ],
+          [
+            "link",
+            "Help"
+          ],
+          [
+            "link",
+            "Cart"
+          ],
+          [
+            "button",
+            "Checkout"
+          ],
+          [
+            "heading",
+            "Tasks"
+          ],
+          [
+            "textbox",
+            "Add a task"
+          ],
+          [
+            "button",
+            "Save"
+          ],
+          [
+            "button",
+            "Clear Done"
+          ],
+          [
+            "button",
+            "Mark done"
+          ]
+        ],
+        "iframe_texts": [],
+        "iframe_ids": [],
+        "iframe_classes": [],
+        "has_iframe": false,
+        "nested_iframe_depth": 0
+      },
+      "project_name": ""
+    },
+    {
+      "test_title": "toggles first todo using structural CSS path",
+      "file": "todo-checkout.spec.ts",
+      "line": 16,
+      "error_message": "Error: locator.click: Test timeout of 5000ms exceeded.\nCall log:\n  - waiting for locator('main > section > ul > li:nth-child(1) > button.toggle-btn')\n\n\n  16 | test('toggles first todo using structural CSS path', async ({ page }) => {\n  17 |   await page.goto('/');\n> 18 |   await page.locator('main > section > ul > li:nth-child(1) > button.toggle-btn').click();\n     |                                                                                   ^\n  19 |   await expect(page.locator('#todo-status')).toHaveText('Task toggled');\n  20 | });\n  21 |\n    at demo/tests/todo-checkout.spec.ts:18:83",
+      "error_stack": "",
+      "error_snippet": "",
+      "failed_step": null,
+      "locator": "locator('main > section > ul > li:nth-child(1) > button.toggle-btn')",
+      "status": "unexpected",
+      "retries": 0,
+      "flaky": false,
+      "stdout": "",
+      "stderr": "",
+      "trace_data": {
+        "network_5xx": [],
+        "network_4xx": [],
+        "network_failures": [],
+        "page_errors": [],
+        "dom_texts": [
+          "Todos",
+          "Billing",
+          "Express",
+          "Shipping",
+          "Archive",
+          "Settings",
+          "Payment",
+          "Help",
+          "Cart",
+          "Checkout",
+          "Tasks",
+          "Add a task",
+          "Save",
+          "Clear Done",
+          "Mark done"
+        ],
+        "dom_classes": [
+          "header-actions",
+          "checkout-mobile",
+          "checkout-desktop",
+          "clear-finished-btn",
+          "todo-panel",
+          "todo-list",
+          "todo-item-card",
+          "toggle-btn",
+          "status"
+        ],
+        "dom_ids": [
+          "todo-form",
+          "todo-input",
+          "todo-status"
+        ],
+        "dom_roles": [
+          [
+            "link",
+            "Todos"
+          ],
+          [
+            "link",
+            "Billing"
+          ],
+          [
+            "link",
+            "Express"
+          ],
+          [
+            "link",
+            "Shipping"
+          ],
+          [
+            "link",
+            "Archive"
+          ],
+          [
+            "link",
+            "Settings"
+          ],
+          [
+            "link",
+            "Payment"
+          ],
+          [
+            "link",
+            "Help"
+          ],
+          [
+            "link",
+            "Cart"
+          ],
+          [
+            "button",
+            "Checkout"
+          ],
+          [
+            "heading",
+            "Tasks"
+          ],
+          [
+            "textbox",
+            "Add a task"
+          ],
+          [
+            "button",
+            "Save"
+          ],
+          [
+            "button",
+            "Clear Done"
+          ],
+          [
+            "button",
+            "Mark done"
+          ]
+        ],
+        "iframe_texts": [],
+        "iframe_ids": [],
+        "iframe_classes": [],
+        "has_iframe": false,
+        "nested_iframe_depth": 0
+      },
+      "project_name": ""
+    },
+    {
+      "test_title": "clicks Checkout button from header",
+      "file": "todo-checkout.spec.ts",
+      "line": 22,
+      "error_message": "Error: locator.click: Error: strict mode violation: getByRole('button', { name: 'Checkout' }) resolved to 2 elements:\n    1) <button type=\"button\" class=\"checkout-mobile\" onclick=\"location.href='/cart'\">Checkout</button> aka getByRole('button', { name: 'Checkout' }).first()\n    2) <button type=\"button\" class=\"checkout-desktop\" onclick=\"location.href='/cart'\">Checkout</button> aka getByRole('button', { name: 'Checkout' }).nth(1)\n\nCall log:\n  - waiting for getByRole('button', { name: 'Checkout' })\n",
+      "error_stack": "Error: locator.click: Error: strict mode violation: getByRole('button', { name: 'Checkout' }) resolved to 2 elements:\n    1) <button type=\"button\" class=\"checkout-mobile\" onclick=\"location.href='/cart'\">Checkout</button> aka getByRole('button', { name: 'Checkout' }).first()\n    2) <button type=\"button\" class=\"checkout-desktop\" onclick=\"location.href='/cart'\">Checkout</button> aka getByRole('button', { name: 'Checkout' }).nth(1)\n\nCall log:\n  - waiting for getByRole('button', { name: 'Checkout' })\n\n    at demo/tests/todo-checkout.spec.ts:24:56",
+      "error_snippet": "  22 | test('clicks Checkout button from header', async ({ page }) => {\n  23 |   await page.goto('/');\n> 24 |   await page.getByRole('button', { name: 'Checkout' }).click();\n     |                                                        ^\n  25 |   await expect(page).toHaveURL(/\\/cart$/);\n  26 | });\n  27 |",
+      "failed_step": null,
+      "locator": "getByRole('button', { name: 'Checkout' })",
+      "status": "unexpected",
+      "retries": 0,
+      "flaky": false,
+      "stdout": "",
+      "stderr": "",
+      "trace_data": {
+        "network_5xx": [],
+        "network_4xx": [],
+        "network_failures": [],
+        "page_errors": [],
+        "dom_texts": [
+          "Todos",
+          "Billing",
+          "Express",
+          "Shipping",
+          "Archive",
+          "Settings",
+          "Payment",
+          "Help",
+          "Cart",
+          "Checkout",
+          "Tasks",
+          "Add a task",
+          "Save",
+          "Clear Done",
+          "Mark done"
+        ],
+        "dom_classes": [
+          "header-actions",
+          "checkout-mobile",
+          "checkout-desktop",
+          "clear-finished-btn",
+          "todo-panel",
+          "todo-list",
+          "todo-item-card",
+          "toggle-btn",
+          "status"
+        ],
+        "dom_ids": [
+          "todo-form",
+          "todo-input",
+          "todo-status"
+        ],
+        "dom_roles": [
+          [
+            "link",
+            "Todos"
+          ],
+          [
+            "link",
+            "Billing"
+          ],
+          [
+            "link",
+            "Express"
+          ],
+          [
+            "link",
+            "Shipping"
+          ],
+          [
+            "link",
+            "Archive"
+          ],
+          [
+            "link",
+            "Settings"
+          ],
+          [
+            "link",
+            "Payment"
+          ],
+          [
+            "link",
+            "Help"
+          ],
+          [
+            "link",
+            "Cart"
+          ],
+          [
+            "button",
+            "Checkout"
+          ],
+          [
+            "heading",
+            "Tasks"
+          ],
+          [
+            "textbox",
+            "Add a task"
+          ],
+          [
+            "button",
+            "Save"
+          ],
+          [
+            "button",
+            "Clear Done"
+          ],
+          [
+            "button",
+            "Mark done"
+          ]
+        ],
+        "iframe_texts": [],
+        "iframe_ids": [],
+        "iframe_classes": [],
+        "has_iframe": false,
+        "nested_iframe_depth": 0
+      },
+      "project_name": ""
+    },
+    {
+      "test_title": "displays upcoming billing deadline",
+      "file": "todo-checkout.spec.ts",
+      "line": 28,
+      "error_message": "Error: expect(locator).toHaveText(expected) failed\n\nLocator:  locator('#due-banner')\nExpected: \"Plan renews on 2025-06-15 (2 days left)\"\nReceived: \"Plan renews on 2026-01-20 (5 days left)\"\nTimeout:  2000ms\n\nCall log:\n  - Expect \"toHaveText\" locator('#due-banner') with timeout 2000ms\n  - waiting for locator('#due-banner')\n    20 \u00d7 locator resolved to <p id=\"due-banner\">Plan renews on 2026-01-20 (5 days left)</p>\n       - unexpected value \"Plan renews on 2026-01-20 (5 days left)\"\n",
+      "error_stack": "Error: expect(locator).toHaveText(expected) failed\n\nLocator:  locator('#due-banner')\nExpected: \"Plan renews on 2025-06-15 (2 days left)\"\nReceived: \"Plan renews on 2026-01-20 (5 days left)\"\nTimeout:  2000ms\n\nCall log:\n  - Expect \"toHaveText\" locator('#due-banner') with timeout 2000ms\n  - waiting for locator('#due-banner')\n    20 \u00d7 locator resolved to <p id=\"due-banner\">Plan renews on 2026-01-20 (5 days left)</p>\n       - unexpected value \"Plan renews on 2026-01-20 (5 days left)\"\n\n    at demo/tests/todo-checkout.spec.ts:30:45",
+      "error_snippet": "  28 | test('displays upcoming billing deadline', async ({ page }) => {\n  29 |   await page.goto('/billing');\n> 30 |   await expect(page.locator('#due-banner')).toHaveText('Plan renews on 2025-06-15 (2 days left)');\n     |                                             ^\n  31 | });\n  32 |\n  33 | test('completes express checkout workflow', async ({ page }) => {",
+      "failed_step": null,
+      "locator": "locator('#due-banner')",
+      "status": "unexpected",
+      "retries": 0,
+      "flaky": false,
+      "stdout": "",
+      "stderr": "",
+      "trace_data": {
+        "network_5xx": [],
+        "network_4xx": [],
+        "network_failures": [],
+        "page_errors": [],
+        "dom_texts": [
+          "Todos",
+          "Billing",
+          "Express",
+          "Shipping",
+          "Archive",
+          "Settings",
+          "Payment",
+          "Help",
+          "Cart",
+          "Checkout",
+          "Billing Summary"
+        ],
+        "dom_classes": [
+          "header-actions",
+          "checkout-mobile",
+          "checkout-desktop"
+        ],
+        "dom_ids": [
+          "due-banner"
+        ],
+        "dom_roles": [
+          [
+            "link",
+            "Todos"
+          ],
+          [
+            "link",
+            "Billing"
+          ],
+          [
+            "link",
+            "Express"
+          ],
+          [
+            "link",
+            "Shipping"
+          ],
+          [
+            "link",
+            "Archive"
+          ],
+          [
+            "link",
+            "Settings"
+          ],
+          [
+            "link",
+            "Payment"
+          ],
+          [
+            "link",
+            "Help"
+          ],
+          [
+            "link",
+            "Cart"
+          ],
+          [
+            "button",
+            "Checkout"
+          ],
+          [
+            "heading",
+            "Billing Summary"
+          ]
+        ],
+        "iframe_texts": [],
+        "iframe_ids": [],
+        "iframe_classes": [],
+        "has_iframe": false,
+        "nested_iframe_depth": 0
+      },
+      "project_name": ""
+    },
+    {
+      "test_title": "completes express checkout workflow",
+      "file": "todo-checkout.spec.ts",
+      "line": 33,
+      "error_message": "Error: expect(locator).toHaveText(expected) failed\n\nLocator:  locator('#order-status')\nExpected: \"Order confirmed\"\nReceived: \"Please accept the terms and conditions before continuing\"\nTimeout:  2000ms\n\nCall log:\n  - Expect \"toHaveText\" locator('#order-status') with timeout 2000ms\n  - waiting for locator('#order-status')\n    21 \u00d7 locator resolved to <p class=\"status\" id=\"order-status\">Please accept the terms and conditions before con\u2026</p>\n       - unexpected value \"Please accept the terms and conditions before continuing\"\n",
+      "error_stack": "Error: expect(locator).toHaveText(expected) failed\n\nLocator:  locator('#order-status')\nExpected: \"Order confirmed\"\nReceived: \"Please accept the terms and conditions before continuing\"\nTimeout:  2000ms\n\nCall log:\n  - Expect \"toHaveText\" locator('#order-status') with timeout 2000ms\n  - waiting for locator('#order-status')\n    21 \u00d7 locator resolved to <p class=\"status\" id=\"order-status\">Please accept the terms and conditions before con\u2026</p>\n       - unexpected value \"Please accept the terms and conditions before continuing\"\n\n    at demo/tests/todo-checkout.spec.ts:37:47",
+      "error_snippet": "  35 |   await page.locator('#shipping-address').fill('100 University Ave');\n  36 |   await page.getByRole('button', { name: 'Place Express Order' }).click();\n> 37 |   await expect(page.locator('#order-status')).toHaveText('Order confirmed');\n     |                                               ^\n  38 | });\n  39 |\n  40 | test('selects shipping country and city', async ({ page }) => {",
+      "failed_step": null,
+      "locator": "locator('#order-status')",
+      "status": "unexpected",
+      "retries": 0,
+      "flaky": false,
+      "stdout": "",
+      "stderr": "",
+      "trace_data": {
+        "network_5xx": [],
+        "network_4xx": [],
+        "network_failures": [],
+        "page_errors": [],
+        "dom_texts": [
+          "Todos",
+          "Billing",
+          "Express",
+          "Shipping",
+          "Archive",
+          "Settings",
+          "Payment",
+          "Help",
+          "Cart",
+          "Checkout",
+          "Express Checkout",
+          "Shipping address",
+          "Accept terms and conditions",
+          "Place Express Order"
+        ],
+        "dom_classes": [
+          "header-actions",
+          "checkout-mobile",
+          "checkout-desktop",
+          "status"
+        ],
+        "dom_ids": [
+          "shipping-address",
+          "accept-terms",
+          "place-order",
+          "order-status"
+        ],
+        "dom_roles": [
+          [
+            "link",
+            "Todos"
+          ],
+          [
+            "link",
+            "Billing"
+          ],
+          [
+            "link",
+            "Express"
+          ],
+          [
+            "link",
+            "Shipping"
+          ],
+          [
+            "link",
+            "Archive"
+          ],
+          [
+            "link",
+            "Settings"
+          ],
+          [
+            "link",
+            "Payment"
+          ],
+          [
+            "link",
+            "Help"
+          ],
+          [
+            "link",
+            "Cart"
+          ],
+          [
+            "button",
+            "Checkout"
+          ],
+          [
+            "heading",
+            "Express Checkout"
+          ],
+          [
+            "button",
+            "Place Express Order"
+          ]
+        ],
+        "iframe_texts": [],
+        "iframe_ids": [],
+        "iframe_classes": [],
+        "has_iframe": false,
+        "nested_iframe_depth": 0
+      },
+      "project_name": ""
+    },
+    {
+      "test_title": "selects shipping country and city",
+      "file": "todo-checkout.spec.ts",
+      "line": 40,
+      "error_message": "TimeoutError: locator.selectOption: Timeout 400ms exceeded.\nCall log:\n  - waiting for locator('#city-select')\n    - locator resolved to <select disabled id=\"city-select\">\u2026</select>\n  - attempting select option action\n    2 \u00d7 waiting for element to be visible and enabled\n      - element is not enabled\n    - retrying select option action\n    - waiting 20ms\n    2 \u00d7 waiting for element to be visible and enabled\n      - element is not enabled\n    - retrying select option action\n      - waiting 100ms\n    - waiting for element to be visible and enabled\n    - element is not enabled\n  - retrying select option action\n    - waiting 500ms\n",
+      "error_stack": "TimeoutError: locator.selectOption: Timeout 400ms exceeded.\nCall log:\n  - waiting for locator('#city-select')\n    - locator resolved to <select disabled id=\"city-select\">\u2026</select>\n  - attempting select option action\n    2 \u00d7 waiting for element to be visible and enabled\n      - element is not enabled\n    - retrying select option action\n    - waiting 20ms\n    2 \u00d7 waiting for element to be visible and enabled\n      - element is not enabled\n    - retrying select option action\n      - waiting 100ms\n    - waiting for element to be visible and enabled\n    - element is not enabled\n  - retrying select option action\n    - waiting 500ms\n\n    at demo/tests/todo-checkout.spec.ts:43:38",
+      "error_snippet": "  41 |   await page.goto('/checkout?mode=shipping');\n  42 |   await page.locator('#country-select').selectOption('Canada');\n> 43 |   await page.locator('#city-select').selectOption('Guelph', { timeout: 400 });\n     |                                      ^\n  44 |   await expect(page.locator('#shipping-status')).toHaveText('Shipping to Guelph');\n  45 | });\n  46 |",
+      "failed_step": null,
+      "locator": "locator('#city-select')",
+      "status": "unexpected",
+      "retries": 0,
+      "flaky": false,
+      "stdout": "",
+      "stderr": "",
+      "trace_data": {
+        "network_5xx": [],
+        "network_4xx": [],
+        "network_failures": [],
+        "page_errors": [],
+        "dom_texts": [
+          "Todos",
+          "Billing",
+          "Express",
+          "Shipping",
+          "Archive",
+          "Settings",
+          "Payment",
+          "Help",
+          "Cart",
+          "Checkout",
+          "Shipping Destination",
+          "Country",
+          "Select country",
+          "Canada",
+          "USA",
+          "City",
+          "Loading..."
+        ],
+        "dom_classes": [
+          "header-actions",
+          "checkout-mobile",
+          "checkout-desktop",
+          "status"
+        ],
+        "dom_ids": [
+          "country-select",
+          "city-select",
+          "shipping-status"
+        ],
+        "dom_roles": [
+          [
+            "link",
+            "Todos"
+          ],
+          [
+            "link",
+            "Billing"
+          ],
+          [
+            "link",
+            "Express"
+          ],
+          [
+            "link",
+            "Shipping"
+          ],
+          [
+            "link",
+            "Archive"
+          ],
+          [
+            "link",
+            "Settings"
+          ],
+          [
+            "link",
+            "Payment"
+          ],
+          [
+            "link",
+            "Help"
+          ],
+          [
+            "link",
+            "Cart"
+          ],
+          [
+            "button",
+            "Checkout"
+          ],
+          [
+            "heading",
+            "Shipping Destination"
+          ],
+          [
+            "combobox",
+            "Country"
+          ],
+          [
+            "option",
+            "Select country"
+          ],
+          [
+            "option",
+            "Canada"
+          ],
+          [
+            "option",
+            "USA"
+          ],
+          [
+            "combobox",
+            "City"
+          ],
+          [
+            "option",
+            "Loading..."
+          ]
+        ],
+        "iframe_texts": [],
+        "iframe_ids": [],
+        "iframe_classes": [],
+        "has_iframe": false,
+        "nested_iframe_depth": 0
+      },
+      "project_name": ""
+    },
+    {
+      "test_title": "clicks export button below archive list",
+      "file": "todo-checkout.spec.ts",
+      "line": 47,
+      "error_message": "TimeoutError: locator.click: Timeout 1500ms exceeded.\nCall log:\n  - waiting for locator('#export-archive')\n    - locator resolved to <button type=\"button\" id=\"export-archive\">Export Archive</button>\n  - attempting click action\n    2 \u00d7 waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - element is outside of the viewport\n    - retrying click action\n    - waiting 20ms\n    2 \u00d7 waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - element is outside of the viewport\n    - retrying click action\n      - waiting 100ms\n    3 \u00d7 waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - element is outside of the viewport\n    - retrying click action\n      - waiting 500ms\n",
+      "error_stack": "TimeoutError: locator.click: Timeout 1500ms exceeded.\nCall log:\n  - waiting for locator('#export-archive')\n    - locator resolved to <button type=\"button\" id=\"export-archive\">Export Archive</button>\n  - attempting click action\n    2 \u00d7 waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - element is outside of the viewport\n    - retrying click action\n    - waiting 20ms\n    2 \u00d7 waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - element is outside of the viewport\n    - retrying click action\n      - waiting 100ms\n    3 \u00d7 waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - element is outside of the viewport\n    - retrying click action\n      - waiting 500ms\n\n    at demo/tests/todo-checkout.spec.ts:49:41",
+      "error_snippet": "  47 | test('clicks export button below archive list', async ({ page }) => {\n  48 |   await page.goto('/archive');\n> 49 |   await page.locator('#export-archive').click({ timeout: 1500 });\n     |                                         ^\n  50 |   await expect(page.locator('#archive-status')).toHaveText('Archive exported');\n  51 | });\n  52 |",
+      "failed_step": null,
+      "locator": "locator('#export-archive')",
+      "status": "unexpected",
+      "retries": 0,
+      "flaky": false,
+      "stdout": "",
+      "stderr": "",
+      "trace_data": {
+        "network_5xx": [],
+        "network_4xx": [],
+        "network_failures": [],
+        "page_errors": [],
+        "dom_texts": [
+          "Todos",
+          "Billing",
+          "Express",
+          "Shipping",
+          "Archive",
+          "Settings",
+          "Payment",
+          "Help",
+          "Cart",
+          "Checkout",
+          "Export Archive"
+        ],
+        "dom_classes": [
+          "header-actions",
+          "checkout-mobile",
+          "checkout-desktop",
+          "archive-list",
+          "lazy-footer",
+          "status"
+        ],
+        "dom_ids": [
+          "archive-footer",
+          "export-archive",
+          "archive-status"
+        ],
+        "dom_roles": [
+          [
+            "link",
+            "Todos"
+          ],
+          [
+            "link",
+            "Billing"
+          ],
+          [
+            "link",
+            "Express"
+          ],
+          [
+            "link",
+            "Shipping"
+          ],
+          [
+            "link",
+            "Archive"
+          ],
+          [
+            "link",
+            "Settings"
+          ],
+          [
+            "link",
+            "Payment"
+          ],
+          [
+            "link",
+            "Help"
+          ],
+          [
+            "link",
+            "Cart"
+          ],
+          [
+            "button",
+            "Checkout"
+          ],
+          [
+            "heading",
+            "Archive"
+          ],
+          [
+            "button",
+            "Export Archive"
+          ]
+        ],
+        "iframe_texts": [],
+        "iframe_ids": [],
+        "iframe_classes": [],
+        "has_iframe": false,
+        "nested_iframe_depth": 0
+      },
+      "project_name": ""
+    },
+    {
+      "test_title": "saves notification preferences",
+      "file": "todo-checkout.spec.ts",
+      "line": 53,
+      "error_message": "TimeoutError: locator.click: Timeout 1500ms exceeded.\nCall log:\n  - waiting for locator('#save-settings')\n    - locator resolved to <button type=\"button\" id=\"save-settings\">Save Preferences</button>\n  - attempting click action\n    2 \u00d7 waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <div role=\"dialog\" aria-modal=\"true\" class=\"cookie-modal-overlay\" aria-label=\"Cookie Preferences\">\u2026</div> intercepts pointer events\n    - retrying click action\n    - waiting 20ms\n    2 \u00d7 waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <div role=\"dialog\" aria-modal=\"true\" class=\"cookie-modal-overlay\" aria-label=\"Cookie Preferences\">\u2026</div> intercepts pointer events\n    - retrying click action\n      - waiting 100ms\n    3 \u00d7 waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <div role=\"dialog\" aria-modal=\"true\" class=\"cookie-modal-overlay\" aria-label=\"Cookie Preferences\">\u2026</div> intercepts pointer events\n    - retrying click action\n      - waiting 500ms\n",
+      "error_stack": "TimeoutError: locator.click: Timeout 1500ms exceeded.\nCall log:\n  - waiting for locator('#save-settings')\n    - locator resolved to <button type=\"button\" id=\"save-settings\">Save Preferences</button>\n  - attempting click action\n    2 \u00d7 waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <div role=\"dialog\" aria-modal=\"true\" class=\"cookie-modal-overlay\" aria-label=\"Cookie Preferences\">\u2026</div> intercepts pointer events\n    - retrying click action\n    - waiting 20ms\n    2 \u00d7 waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <div role=\"dialog\" aria-modal=\"true\" class=\"cookie-modal-overlay\" aria-label=\"Cookie Preferences\">\u2026</div> intercepts pointer events\n    - retrying click action\n      - waiting 100ms\n    3 \u00d7 waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <div role=\"dialog\" aria-modal=\"true\" class=\"cookie-modal-overlay\" aria-label=\"Cookie Preferences\">\u2026</div> intercepts pointer events\n    - retrying click action\n      - waiting 500ms\n\n    at demo/tests/todo-checkout.spec.ts:55:40",
+      "error_snippet": "  53 | test('saves notification preferences', async ({ page }) => {\n  54 |   await page.goto('/settings');\n> 55 |   await page.locator('#save-settings').click({ timeout: 1500 });\n     |                                        ^\n  56 |   await expect(page.locator('#settings-status')).toHaveText('Preferences saved');\n  57 | });\n  58 |",
+      "failed_step": null,
+      "locator": "locator('#save-settings')",
+      "status": "unexpected",
+      "retries": 0,
+      "flaky": false,
+      "stdout": "",
+      "stderr": "",
+      "trace_data": {
+        "network_5xx": [],
+        "network_4xx": [],
+        "network_failures": [],
+        "page_errors": [],
+        "dom_texts": [
+          "Todos",
+          "Billing",
+          "Express",
+          "Shipping",
+          "Archive",
+          "Settings",
+          "Payment",
+          "Help",
+          "Cart",
+          "Checkout",
+          "Notification Settings",
+          "Save Preferences",
+          "Cookie Preferences",
+          "Cookie Notice",
+          "Accept Cookies"
+        ],
+        "dom_classes": [
+          "header-actions",
+          "checkout-mobile",
+          "checkout-desktop",
+          "status",
+          "cookie-modal-overlay",
+          "cookie-modal-card"
+        ],
+        "dom_ids": [
+          "save-settings",
+          "settings-status",
+          "dismiss-cookie"
+        ],
+        "dom_roles": [
+          [
+            "link",
+            "Todos"
+          ],
+          [
+            "link",
+            "Billing"
+          ],
+          [
+            "link",
+            "Express"
+          ],
+          [
+            "link",
+            "Shipping"
+          ],
+          [
+            "link",
+            "Archive"
+          ],
+          [
+            "link",
+            "Settings"
+          ],
+          [
+            "link",
+            "Payment"
+          ],
+          [
+            "link",
+            "Help"
+          ],
+          [
+            "link",
+            "Cart"
+          ],
+          [
+            "button",
+            "Checkout"
+          ],
+          [
+            "heading",
+            "Notification Settings"
+          ],
+          [
+            "button",
+            "Save Preferences"
+          ],
+          [
+            "dialog",
+            "Cookie Preferences"
+          ],
+          [
+            "heading",
+            "Cookie Notice"
+          ],
+          [
+            "button",
+            "Accept Cookies"
+          ]
+        ],
+        "iframe_texts": [],
+        "iframe_ids": [],
+        "iframe_classes": [],
+        "has_iframe": false,
+        "nested_iframe_depth": 0
+      },
+      "project_name": ""
+    },
+    {
+      "test_title": "enters payment card number in billing iframe",
+      "file": "todo-checkout.spec.ts",
+      "line": 59,
+      "error_message": "Error: locator.fill: Test timeout of 5000ms exceeded.\nCall log:\n  - waiting for locator('#payment-frame').contentFrame().locator('#card-number')\n\n\n  60 |   await page.goto('/payment');\n  61 |   const frame = page.frameLocator('#payment-frame');\n> 62 |   await frame.locator('#card-number').fill('4242');\n     |                                       ^\n  63 |   await expect(frame.locator('#card-status')).toHaveText('Entered');\n  64 | });\n  65 |\n    at demo/tests/todo-checkout.spec.ts:62:39",
+      "error_stack": "",
+      "error_snippet": "",
+      "failed_step": null,
+      "locator": "locator('#payment-frame').contentFrame().locator('#card-number')",
+      "status": "unexpected",
+      "retries": 0,
+      "flaky": false,
+      "stdout": "",
+      "stderr": "",
+      "trace_data": {
+        "network_5xx": [],
+        "network_4xx": [],
+        "network_failures": [],
+        "page_errors": [],
+        "dom_texts": [
+          "Todos",
+          "Billing",
+          "Express",
+          "Shipping",
+          "Archive",
+          "Settings",
+          "Payment",
+          "Help",
+          "Cart",
+          "Checkout",
+          "Payment Details",
+          "Card number"
+        ],
+        "dom_classes": [
+          "header-actions",
+          "checkout-mobile",
+          "checkout-desktop"
+        ],
+        "dom_ids": [
+          "payment-frame"
+        ],
+        "dom_roles": [
+          [
+            "link",
+            "Todos"
+          ],
+          [
+            "link",
+            "Billing"
+          ],
+          [
+            "link",
+            "Express"
+          ],
+          [
+            "link",
+            "Shipping"
+          ],
+          [
+            "link",
+            "Archive"
+          ],
+          [
+            "link",
+            "Settings"
+          ],
+          [
+            "link",
+            "Payment"
+          ],
+          [
+            "link",
+            "Help"
+          ],
+          [
+            "link",
+            "Cart"
+          ],
+          [
+            "button",
+            "Checkout"
+          ],
+          [
+            "heading",
+            "Payment Details"
+          ],
+          [
+            "textbox",
+            "Card number"
+          ]
+        ],
+        "iframe_texts": [
+          "Card number"
+        ],
+        "iframe_ids": [
+          "card-secure-frame",
+          "card-number",
+          "card-status"
+        ],
+        "iframe_classes": [],
+        "has_iframe": true,
+        "nested_iframe_depth": 2
+      },
+      "project_name": ""
+    },
+    {
+      "test_title": "opens Help center in new tab",
+      "file": "todo-checkout.spec.ts",
+      "line": 66,
+      "error_message": "TimeoutError: page.waitForEvent: Timeout 500ms exceeded while waiting for event \"popup\"\n=========================== logs ===========================\nwaiting for event \"popup\"\n============================================================",
+      "error_stack": "TimeoutError: page.waitForEvent: Timeout 500ms exceeded while waiting for event \"popup\"\n=========================== logs ===========================\nwaiting for event \"popup\"\n============================================================\n    at demo/tests/todo-checkout.spec.ts:68:29",
+      "error_snippet": "  66 | test('opens Help center in new tab', async ({ page }) => {\n  67 |   await page.goto('/help-launcher');\n> 68 |   const popupPromise = page.waitForEvent('popup', { timeout: 500 });\n     |                             ^\n  69 |   await page.locator('#help-link').click();\n  70 |   const popup = await popupPromise;\n  71 |   await expect(popup.getByRole('heading', { name: 'Help Center' })).toBeVisible();",
+      "failed_step": null,
+      "locator": null,
+      "status": "unexpected",
+      "retries": 0,
+      "flaky": false,
+      "stdout": "",
+      "stderr": "",
+      "trace_data": {
+        "network_5xx": [],
+        "network_4xx": [],
+        "network_failures": [],
+        "page_errors": [],
+        "dom_texts": [
+          "Todos",
+          "Billing",
+          "Express",
+          "Shipping",
+          "Archive",
+          "Settings",
+          "Payment",
+          "Help",
+          "Cart",
+          "Checkout",
+          "Support"
+        ],
+        "dom_classes": [
+          "header-actions",
+          "checkout-mobile",
+          "checkout-desktop"
+        ],
+        "dom_ids": [
+          "help-link"
+        ],
+        "dom_roles": [
+          [
+            "link",
+            "Todos"
+          ],
+          [
+            "link",
+            "Billing"
+          ],
+          [
+            "link",
+            "Express"
+          ],
+          [
+            "link",
+            "Shipping"
+          ],
+          [
+            "link",
+            "Archive"
+          ],
+          [
+            "link",
+            "Settings"
+          ],
+          [
+            "link",
+            "Payment"
+          ],
+          [
+            "link",
+            "Help"
+          ],
+          [
+            "link",
+            "Cart"
+          ],
+          [
+            "button",
+            "Checkout"
+          ],
+          [
+            "heading",
+            "Support"
+          ],
+          [
+            "button",
+            "Help"
+          ]
+        ],
+        "iframe_texts": [],
+        "iframe_ids": [],
+        "iframe_classes": [],
+        "has_iframe": false,
+        "nested_iframe_depth": 0
+      },
+      "project_name": ""
+    },
+    {
+      "test_title": "submits cart checkout to backend API",
+      "file": "todo-checkout.spec.ts",
+      "line": 74,
+      "error_message": "Error: expect(locator).toContainText(expected) failed\n\nLocator: locator('#checkout-result')\nExpected substring: \"placed\"\nReceived string:    \"Checkout failed\"\nTimeout: 2000ms\n\nCall log:\n  - Expect \"toContainText\" locator('#checkout-result') with timeout 2000ms\n  - waiting for locator('#checkout-result')\n    21 \u00d7 locator resolved to <p class=\"status\" id=\"checkout-result\">Checkout failed</p>\n       - unexpected value \"Checkout failed\"\n",
+      "error_stack": "Error: expect(locator).toContainText(expected) failed\n\nLocator: locator('#checkout-result')\nExpected substring: \"placed\"\nReceived string:    \"Checkout failed\"\nTimeout: 2000ms\n\nCall log:\n  - Expect \"toContainText\" locator('#checkout-result') with timeout 2000ms\n  - waiting for locator('#checkout-result')\n    21 \u00d7 locator resolved to <p class=\"status\" id=\"checkout-result\">Checkout failed</p>\n       - unexpected value \"Checkout failed\"\n\n    at demo/tests/todo-checkout.spec.ts:77:50",
+      "error_snippet": "  75 |   await page.goto('/checkout?mode=api');\n  76 |   await page.getByRole('button', { name: 'Submit Order' }).click();\n> 77 |   await expect(page.locator('#checkout-result')).toContainText('placed');\n     |                                                  ^\n  78 | });\n  79 |\n  80 | test('calculates cart total accurately', async ({ page }) => {",
+      "failed_step": null,
+      "locator": "locator('#checkout-result')",
+      "status": "unexpected",
+      "retries": 0,
+      "flaky": false,
+      "stdout": "",
+      "stderr": "",
+      "trace_data": {
+        "network_5xx": [
+          {
+            "url": "http://127.0.0.1:3101/api/checkout",
+            "status": 500,
+            "method": "POST"
+          }
+        ],
+        "network_4xx": [],
+        "network_failures": [],
+        "page_errors": [],
+        "dom_texts": [
+          "Todos",
+          "Billing",
+          "Express",
+          "Shipping",
+          "Archive",
+          "Settings",
+          "Payment",
+          "Help",
+          "Cart",
+          "Checkout",
+          "Complete Order",
+          "Submit Order"
+        ],
+        "dom_classes": [
+          "header-actions",
+          "checkout-mobile",
+          "checkout-desktop",
+          "status"
+        ],
+        "dom_ids": [
+          "submit-order",
+          "checkout-result"
+        ],
+        "dom_roles": [
+          [
+            "link",
+            "Todos"
+          ],
+          [
+            "link",
+            "Billing"
+          ],
+          [
+            "link",
+            "Express"
+          ],
+          [
+            "link",
+            "Shipping"
+          ],
+          [
+            "link",
+            "Archive"
+          ],
+          [
+            "link",
+            "Settings"
+          ],
+          [
+            "link",
+            "Payment"
+          ],
+          [
+            "link",
+            "Help"
+          ],
+          [
+            "link",
+            "Cart"
+          ],
+          [
+            "button",
+            "Checkout"
+          ],
+          [
+            "heading",
+            "Complete Order"
+          ],
+          [
+            "button",
+            "Submit Order"
+          ]
+        ],
+        "iframe_texts": [],
+        "iframe_ids": [],
+        "iframe_classes": [],
+        "has_iframe": false,
+        "nested_iframe_depth": 0
+      },
+      "project_name": ""
+    },
+    {
+      "test_title": "calculates cart total accurately",
+      "file": "todo-checkout.spec.ts",
+      "line": 80,
+      "error_message": "Error: expect(locator).toHaveText(expected) failed\n\nLocator:  locator('#cart-total')\nExpected: \"$40.00\"\nReceived: \"$55.00\"\nTimeout:  2000ms\n\nCall log:\n  - Expect \"toHaveText\" locator('#cart-total') with timeout 2000ms\n  - waiting for locator('#cart-total')\n    21 \u00d7 locator resolved to <strong id=\"cart-total\">$55.00</strong>\n       - unexpected value \"$55.00\"\n",
+      "error_stack": "Error: expect(locator).toHaveText(expected) failed\n\nLocator:  locator('#cart-total')\nExpected: \"$40.00\"\nReceived: \"$55.00\"\nTimeout:  2000ms\n\nCall log:\n  - Expect \"toHaveText\" locator('#cart-total') with timeout 2000ms\n  - waiting for locator('#cart-total')\n    21 \u00d7 locator resolved to <strong id=\"cart-total\">$55.00</strong>\n       - unexpected value \"$55.00\"\n\n    at demo/tests/todo-checkout.spec.ts:82:45",
+      "error_snippet": "  80 | test('calculates cart total accurately', async ({ page }) => {\n  81 |   await page.goto('/cart');\n> 82 |   await expect(page.locator('#cart-total')).toHaveText('$40.00');\n     |                                             ^\n  83 | });\n  84 |\n  85 | test('applies coupon code on cart page', async ({ page }) => {",
+      "failed_step": null,
+      "locator": "locator('#cart-total')",
+      "status": "unexpected",
+      "retries": 0,
+      "flaky": false,
+      "stdout": "",
+      "stderr": "",
+      "trace_data": {
+        "network_5xx": [],
+        "network_4xx": [],
+        "network_failures": [],
+        "page_errors": [],
+        "dom_texts": [
+          "Todos",
+          "Billing",
+          "Express",
+          "Shipping",
+          "Archive",
+          "Settings",
+          "Payment",
+          "Help",
+          "Cart",
+          "Checkout",
+          "Shopping Cart"
+        ],
+        "dom_classes": [
+          "header-actions",
+          "checkout-mobile",
+          "checkout-desktop"
+        ],
+        "dom_ids": [
+          "cart-total"
+        ],
+        "dom_roles": [
+          [
+            "link",
+            "Todos"
+          ],
+          [
+            "link",
+            "Billing"
+          ],
+          [
+            "link",
+            "Express"
+          ],
+          [
+            "link",
+            "Shipping"
+          ],
+          [
+            "link",
+            "Archive"
+          ],
+          [
+            "link",
+            "Settings"
+          ],
+          [
+            "link",
+            "Payment"
+          ],
+          [
+            "link",
+            "Help"
+          ],
+          [
+            "link",
+            "Cart"
+          ],
+          [
+            "button",
+            "Checkout"
+          ],
+          [
+            "heading",
+            "Shopping Cart"
+          ]
+        ],
+        "iframe_texts": [],
+        "iframe_ids": [],
+        "iframe_classes": [],
+        "has_iframe": false,
+        "nested_iframe_depth": 0
+      },
+      "project_name": ""
+    },
+    {
+      "test_title": "applies coupon code on cart page",
+      "file": "todo-checkout.spec.ts",
+      "line": 85,
+      "error_message": "Error: expect(locator).toHaveText(expected) failed\n\nLocator:  locator('#coupon-status')\nExpected: \"Coupon applied\"\nReceived: \"\"\nTimeout:  2000ms\n\nCall log:\n  - Expect \"toHaveText\" locator('#coupon-status') with timeout 2000ms\n  - waiting for locator('#coupon-status')\n    21 \u00d7 locator resolved to <p class=\"status\" id=\"coupon-status\"></p>\n       - unexpected value \"\"\n",
+      "error_stack": "Error: expect(locator).toHaveText(expected) failed\n\nLocator:  locator('#coupon-status')\nExpected: \"Coupon applied\"\nReceived: \"\"\nTimeout:  2000ms\n\nCall log:\n  - Expect \"toHaveText\" locator('#coupon-status') with timeout 2000ms\n  - waiting for locator('#coupon-status')\n    21 \u00d7 locator resolved to <p class=\"status\" id=\"coupon-status\"></p>\n       - unexpected value \"\"\n\n    at demo/tests/todo-checkout.spec.ts:88:48",
+      "error_snippet": "  86 |   await page.goto('/cart?mode=coupon');\n  87 |   await page.locator('#apply-coupon').click();\n> 88 |   await expect(page.locator('#coupon-status')).toHaveText('Coupon applied');\n     |                                                ^\n  89 | });\n  90 |",
+      "failed_step": null,
+      "locator": "locator('#coupon-status')",
+      "status": "unexpected",
+      "retries": 0,
+      "flaky": false,
+      "stdout": "",
+      "stderr": "",
+      "trace_data": {
+        "network_5xx": [],
+        "network_4xx": [],
+        "network_failures": [],
+        "page_errors": [
+          {
+            "message": "Cannot read properties of undefined (reading 'toUpperCase')",
+            "name": "TypeError",
+            "stack": "TypeError: Cannot read properties of undefined (reading 'toUpperCase')\n    at HTMLButtonElement.<anonymous> (http://127.0.0.1:3101/cart?mode=coupon:75:15)"
+          }
+        ],
+        "dom_texts": [
+          "Todos",
+          "Billing",
+          "Express",
+          "Shipping",
+          "Archive",
+          "Settings",
+          "Payment",
+          "Help",
+          "Cart",
+          "Checkout",
+          "Shopping Cart",
+          "Apply Coupon"
+        ],
+        "dom_classes": [
+          "header-actions",
+          "checkout-mobile",
+          "checkout-desktop",
+          "status"
+        ],
+        "dom_ids": [
+          "cart-total",
+          "coupon-input",
+          "apply-coupon",
+          "coupon-status"
+        ],
+        "dom_roles": [
+          [
+            "link",
+            "Todos"
+          ],
+          [
+            "link",
+            "Billing"
+          ],
+          [
+            "link",
+            "Express"
+          ],
+          [
+            "link",
+            "Shipping"
+          ],
+          [
+            "link",
+            "Archive"
+          ],
+          [
+            "link",
+            "Settings"
+          ],
+          [
+            "link",
+            "Payment"
+          ],
+          [
+            "link",
+            "Help"
+          ],
+          [
+            "link",
+            "Cart"
+          ],
+          [
+            "button",
+            "Checkout"
+          ],
+          [
+            "heading",
+            "Shopping Cart"
+          ],
+          [
+            "button",
+            "Apply Coupon"
+          ]
+        ],
+        "iframe_texts": [],
+        "iframe_ids": [],
+        "iframe_classes": [],
+        "has_iframe": false,
+        "nested_iframe_depth": 0
+      },
+      "project_name": ""
+    }
+  ]
+}

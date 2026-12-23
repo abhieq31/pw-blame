@@ -1,0 +1,1116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>pw-blame — Playwright Failure Blame Triage</title>
+  <meta
+    name="description"
+    content="Fix the test, or file a bug? Deterministic Playwright failure triage implementing the ASE 2025 taxonomy plus APP_DEFECT."
+  />
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --surface-muted: #f0f2f6;
+      --ink: #111827;
+      --ink-muted: #526071;
+      --border: #d8dee8;
+      --accent: #1d4ed8;
+      --accent-soft: #e8efff;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+
+      --app-bg: #fef2f2;
+      --app-fg: #b91c1c;
+      --app-bd: #fecaca;
+      --test-bg: #fffbeb;
+      --test-fg: #a16207;
+      --test-bd: #fde68a;
+      --fw-bg: #f5f3ff;
+      --fw-fg: #6d28d9;
+      --fw-bd: #ddd6fe;
+      --ext-bg: #ecfeff;
+      --ext-fg: #0e7490;
+      --ext-bd: #a5f3fc;
+      --unk-bg: #f3f4f6;
+      --unk-fg: #4b5563;
+      --unk-bd: #d1d5db;
+      --flaky-bg: #eff6ff;
+      --flaky-fg: #1d4ed8;
+      --flaky-bd: #bfdbfe;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code {
+      font-family: var(--mono);
+      font-size: 0.875em;
+      background: var(--surface-muted);
+      padding: 0.1em 0.35em;
+      border-radius: 4px;
+    }
+
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 24px 20px 64px;
+    }
+
+    header.topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 24px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 6px;
+    }
+
+    .logo-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background: var(--ink);
+      color: #fff;
+      font-family: var(--mono);
+      font-weight: 700;
+      font-size: 14px;
+      display: grid;
+      place-items: center;
+      letter-spacing: -0.04em;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.65rem;
+      font-weight: 750;
+      letter-spacing: -0.025em;
+    }
+
+    .tagline {
+      margin: 0;
+      color: var(--ink-muted);
+      max-width: 660px;
+      font-size: 0.98rem;
+    }
+
+    .header-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .link-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      color: var(--ink);
+      font-size: 0.85rem;
+      font-weight: 500;
+    }
+
+    .link-chip:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 1px 2px rgba(17, 24, 39, 0.04);
+    }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 18px;
+      padding-bottom: 10px;
+    }
+
+    .tab-btn {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ink-muted);
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .tab-btn:hover { background: var(--surface-muted); color: var(--ink); }
+    .tab-btn.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: #c7d9ff;
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .demo-buttons {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 12px;
+    }
+
+    .demo-card-btn {
+      text-align: left;
+      padding: 14px 16px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+      font-family: inherit;
+    }
+
+    .demo-card-btn:hover { border-color: var(--accent); }
+    .demo-card-btn.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .demo-card-title {
+      display: block;
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--ink);
+      margin-bottom: 4px;
+    }
+
+    .demo-card-meta {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--ink-muted);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    label.field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+    }
+
+    input[type="text"],
+    input[type="number"],
+    input[type="file"],
+    textarea {
+      width: 100%;
+      font-family: var(--mono);
+      font-size: 0.84rem;
+      color: var(--ink);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 11px;
+    }
+
+    textarea {
+      min-height: 112px;
+      resize: vertical;
+      line-height: 1.45;
+    }
+
+    input:focus, textarea:focus {
+      outline: 2px solid #93c5fd;
+      border-color: var(--accent);
+    }
+
+    .inline-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.88rem;
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+      font-size: 0.82rem;
+      color: var(--ink-muted);
+    }
+
+    .preset-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-muted);
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 4px 11px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .preset-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    .actions-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .btn-primary {
+      background: var(--ink);
+      color: #fff;
+      border: 1px solid var(--ink);
+      border-radius: 8px;
+      padding: 9px 18px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .btn-primary:hover { background: #1f2937; }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 13px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+    .status-banner {
+      display: none;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      margin-bottom: 14px;
+    }
+
+    .status-banner.error {
+      display: block;
+      background: var(--app-bg);
+      border: 1px solid var(--app-bd);
+      color: var(--app-fg);
+    }
+
+    .status-banner.info {
+      display: block;
+      background: var(--accent-soft);
+      border: 1px solid #c7d9ff;
+      color: var(--accent);
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .stat-box {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      background: var(--bg);
+    }
+
+    .stat-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ink-muted);
+    }
+
+    .stat-value {
+      font-size: 1.45rem;
+      font-weight: 750;
+      font-family: var(--mono);
+      margin-top: 2px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .filter-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .pill {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-muted);
+      border-radius: 999px;
+      padding: 4px 11px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: var(--mono);
+    }
+
+    .pill.active {
+      background: var(--ink);
+      color: #fff;
+      border-color: var(--ink);
+    }
+
+    .search-input {
+      max-width: 240px;
+      font-family: var(--sans) !important;
+      padding: 6px 10px !important;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+      text-align: left;
+    }
+
+    th {
+      background: var(--surface-muted);
+      color: var(--ink-muted);
+      font-weight: 700;
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-family: var(--mono);
+      font-size: 0.73rem;
+      font-weight: 700;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+
+    .badge-APP_DEFECT { background: var(--app-bg); color: var(--app-fg); border-color: var(--app-bd); }
+    .badge-TEST_BROKEN { background: var(--test-bg); color: var(--test-fg); border-color: var(--test-bd); }
+    .badge-FRAMEWORK_LIMIT { background: var(--fw-bg); color: var(--fw-fg); border-color: var(--fw-bd); }
+    .badge-EXTERNAL { background: var(--ext-bg); color: var(--ext-fg); border-color: var(--ext-bd); }
+    .badge-UNKNOWN { background: var(--unk-bg); color: var(--unk-fg); border-color: var(--unk-bd); }
+    .badge-FLAKY {
+      background: var(--flaky-bg);
+      color: var(--flaky-fg);
+      border-color: var(--flaky-bd);
+      margin-left: 4px;
+    }
+
+    .evidence-cell {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: var(--ink);
+      word-break: break-word;
+      max-width: 300px;
+    }
+
+    details.labels-details {
+      margin-top: 6px;
+      font-size: 0.78rem;
+      color: var(--ink-muted);
+    }
+
+    details.labels-details summary {
+      cursor: pointer;
+      color: var(--accent);
+      font-weight: 500;
+    }
+
+    details.labels-details ul {
+      margin: 6px 0 0;
+      padding-left: 16px;
+    }
+
+    .section-title {
+      margin: 0 0 8px;
+      font-size: 1.12rem;
+      font-weight: 700;
+    }
+
+    .section-sub {
+      margin: 0 0 14px;
+      color: var(--ink-muted);
+      font-size: 0.9rem;
+    }
+
+    .taxonomy-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .tax-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      background: var(--bg);
+      font-size: 0.84rem;
+    }
+
+    .tax-card strong {
+      display: block;
+      margin-bottom: 4px;
+      color: var(--ink);
+    }
+
+    .tax-card.added {
+      background: var(--app-bg);
+      border-color: var(--app-bd);
+    }
+
+    footer {
+      text-align: center;
+      color: var(--ink-muted);
+      font-size: 0.82rem;
+      margin-top: 32px;
+    }
+
+    .muted { color: var(--ink-muted); font-size: 0.83rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div>
+        <div class="brand">
+          <div class="logo-mark">pb</div>
+          <h1>pw-blame</h1>
+        </div>
+        <p class="tagline">
+          Fix the test, or file a bug? Deterministic Playwright failure triage running the real Python engine
+          — grounded in the ASE 2025 taxonomy plus <code>APP_DEFECT</code>.
+        </p>
+      </div>
+      <nav class="header-links">
+        <a class="link-chip" href="https://github.com/abhieq31/pw-blame" target="_blank" rel="noreferrer">GitHub Repo</a>
+        <a class="link-chip" href="https://ece.uwaterloo.ca/~wshang/pubs/HAONAN_ASE_25.pdf" target="_blank" rel="noreferrer">ASE 2025 PDF</a>
+        <a class="link-chip" href="https://doi.org/10.1109/ase63991.2025.00251" target="_blank" rel="noreferrer">DOI</a>
+      </nav>
+    </header>
+
+    <section class="card" aria-label="Triage Workbench">
+      <div class="tabs" role="tablist">
+        <button class="tab-btn active" role="tab" data-tab="demos">Demo Benchmarks</button>
+        <button class="tab-btn" role="tab" data-tab="upload">Upload Report</button>
+        <button class="tab-btn" role="tab" data-tab="snippet">Quick Paste Error</button>
+      </div>
+
+      <div id="tab-demos" class="tab-panel active">
+        <p class="section-sub">
+          Click a recorded Playwright run to send its failures through the live Python <code>/api/triage</code> endpoint.
+        </p>
+        <div class="demo-buttons">
+          <button class="demo-card-btn" data-sample="v2">
+            <span class="demo-card-title">Demo v2 — 14 in-sample failures</span>
+            <span class="demo-card-meta">Baseline controlled experiment · 14/14 post-trace</span>
+          </button>
+          <button class="demo-card-btn" data-sample="v3">
+            <span class="demo-card-title">Demo v3 — 6 failing rows</span>
+            <span class="demo-card-meta">2/6 frozen (f20e19e) · 4/6 verdict, 3/6 aspect post-fix</span>
+          </button>
+          <button class="demo-card-btn active" data-sample="v4">
+            <span class="demo-card-title">Demo v4 — 10 unseen failures</span>
+            <span class="demo-card-meta">Truly unseen held-out set · 8/10 verdict &amp; aspect (2 UNKNOWN)</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="tab-upload" class="tab-panel">
+        <p class="section-sub">
+          Upload a Playwright JSON reporter file (<code>report.json</code>) and optionally a matching <code>trace.zip</code>.
+          Processed in memory/tempdir and discarded immediately.
+        </p>
+        <div class="form-grid">
+          <label class="field">
+            Playwright report.json
+            <input type="file" id="report-file" accept=".json,application/json" />
+          </label>
+          <label class="field">
+            Optional trace.zip (max ~3 MB base64)
+            <input type="file" id="trace-file" accept=".zip,application/zip" />
+          </label>
+        </div>
+        <label class="field">
+          Or paste report.json contents
+          <textarea id="report-paste" placeholder='{"suites": [...]}'></textarea>
+        </label>
+        <div class="actions-row">
+          <span class="muted">No files are stored. Max request payload is 4 MB.</span>
+          <button class="btn-primary" id="run-upload-btn">Run Triage</button>
+        </div>
+      </div>
+
+      <div id="tab-snippet" class="tab-panel">
+        <div class="preset-row">
+          <span>Try preset:</span>
+          <button class="preset-btn" data-preset="strict">Strict Mode</button>
+          <button class="preset-btn" data-preset="http422">HTTP 422</button>
+          <button class="preset-btn" data-preset="dns">DNS Unreachable</button>
+          <button class="preset-btn" data-preset="cookie">Cookie Overlay</button>
+        </div>
+        <div class="form-grid">
+          <label class="field">
+            Test title
+            <input type="text" id="snip-title" placeholder="e.g. clicks Checkout button" />
+          </label>
+          <label class="field">
+            Locator (optional)
+            <input type="text" id="snip-locator" placeholder="e.g. getByRole('button', { name: 'Checkout' })" />
+          </label>
+          <label class="field">
+            Trace HTTP status (optional)
+            <input type="number" id="snip-http-status" placeholder="e.g. 500 or 422" min="100" max="599" />
+          </label>
+          <label class="field">
+            Trace URL (optional)
+            <input type="text" id="snip-http-url" placeholder="https://example.com/api/checkout" />
+          </label>
+          <label class="field">
+            Trace pageError (optional)
+            <input type="text" id="snip-page-error" placeholder="TypeError: Cannot read properties of undefined" />
+          </label>
+          <label class="field">
+            Trace DNS error (optional)
+            <input type="text" id="snip-dns-error" placeholder="net::ERR_NAME_NOT_RESOLVED" />
+          </label>
+        </div>
+        <label class="field">
+          Playwright error / call log
+          <textarea id="snip-error" placeholder="Paste Playwright error message and call log here..."></textarea>
+        </label>
+        <div class="actions-row">
+          <label class="inline-check">
+            <input type="checkbox" id="snip-flaky" />
+            Passed on retry (mark as <code>FLAKY</code> flag)
+          </label>
+          <button class="btn-primary" id="run-snippet-btn">Classify Failure</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" aria-label="Triage Results">
+      <div class="actions-row" style="margin-top: 0; margin-bottom: 14px;">
+        <div>
+          <h2 class="section-title" id="results-heading">Triage Results</h2>
+          <p class="muted" id="results-subtitle" style="margin: 0;">Waiting for API response…</p>
+        </div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button class="btn-secondary" id="copy-md-btn" disabled>Copy PR Markdown</button>
+          <button class="btn-secondary" id="download-json-btn" disabled>Download JSON</button>
+        </div>
+      </div>
+
+      <div id="status-banner" class="status-banner"></div>
+      <div id="summary-grid" class="summary-grid"></div>
+
+      <div class="toolbar">
+        <div class="filter-pills" id="filter-pills">
+          <button class="pill active" data-verdict="ALL">ALL</button>
+          <button class="pill" data-verdict="APP_DEFECT">APP_DEFECT</button>
+          <button class="pill" data-verdict="TEST_BROKEN">TEST_BROKEN</button>
+          <button class="pill" data-verdict="FRAMEWORK_LIMIT">FRAMEWORK_LIMIT</button>
+          <button class="pill" data-verdict="EXTERNAL">EXTERNAL</button>
+          <button class="pill" data-verdict="UNKNOWN">UNKNOWN</button>
+        </div>
+        <input type="text" id="search-box" class="search-input" placeholder="Filter tests or evidence…" />
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Test</th>
+              <th>Verdict</th>
+              <th>Category (ASE 2025 Aspect)</th>
+              <th>Confidence</th>
+              <th>Evidence</th>
+              <th>Suggested Fix</th>
+            </tr>
+          </thead>
+          <tbody id="results-body">
+            <tr><td colspan="6" class="muted">Loading demo v4…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card" aria-label="Taxonomy and Benchmarks">
+      <h2 class="section-title">ASE 2025 Taxonomy + Honest Benchmarks</h2>
+      <p class="section-sub">
+        Borrowed from Table II of Zhang, Yao, Ding, Liao, and Shang (ASE 2025), extended with <code>APP_DEFECT</code>.
+        Rules are deterministic and explainable; when nothing matches, <code>pw-blame</code> returns <code>UNKNOWN</code> instead of guessing.
+      </p>
+      <div class="taxonomy-grid">
+        <div class="tax-card">
+          <strong>Automation framework</strong>
+          Element location limits, wait behavior, scrolling behavior (<code>FRAMEWORK_LIMIT</code>).
+        </div>
+        <div class="tax-card">
+          <strong>Test script design</strong>
+          Fragile locators, test data specificity, workflow alignment, readiness, cross-tab handling (<code>TEST_BROKEN</code>).
+        </div>
+        <div class="tax-card">
+          <strong>Web app complexity</strong>
+          Incidental GUI updates, shadow DOM, duplicate DOM elements, nested iframes (<code>TEST_BROKEN</code>).
+        </div>
+        <div class="tax-card">
+          <strong>External factors</strong>
+          Dynamic pop-ups, third-party injected content, DNS unreachable (<code>EXTERNAL</code>).
+        </div>
+        <div class="tax-card added">
+          <strong>App defect (added)</strong>
+          HTTP 5xx/4xx errors, uncaught browser <code>pageerror</code>, wrong business results (<code>APP_DEFECT</code>).
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Split / Run</th>
+              <th>Verdict Accuracy</th>
+              <th>Primary Aspect Accuracy</th>
+              <th>Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>In-sample (<code>demo v2</code>, pre-trace baseline)</td>
+              <td><code>10/14 (71.4%)</code></td>
+              <td><code>10/14 (71.4%)</code></td>
+              <td>4 misses honestly marked <code>UNKNOWN</code> before trace parsing</td>
+            </tr>
+            <tr>
+              <td>In-sample (<code>demo v2</code>, post-trace)</td>
+              <td><code>14/14 (100.0%)</code></td>
+              <td><code>14/14 (100.0%)</code></td>
+              <td>Recovers HTTP 500, <code>pageError</code>, role/text rename, class rename</td>
+            </tr>
+            <tr>
+              <td>Held-out unseen (<code>demo v3</code>, frozen at <code>f20e19e</code>)</td>
+              <td><code>2/6 (33.3%)</code></td>
+              <td><code>1/6 (16.7%)</code></td>
+              <td>3 of 9 rows passed and dropped; exposed 4xx, DNS, date, hover, overlay gaps</td>
+            </tr>
+            <tr>
+              <td>Post-fix re-score (<code>demo v3</code>, <strong>no longer unseen</strong>)</td>
+              <td><code>4/6 (66.7%)</code></td>
+              <td><code>3/6 (50.0%)</code></td>
+              <td>After general 4xx + DNS fixes; overlay, timezone, hover NOT patched</td>
+            </tr>
+            <tr>
+              <td><strong>Held-out unseen (<code>demo v4</code>, truly unseen)</strong></td>
+              <td><code><strong>8/10 (80.0%)</strong></code></td>
+              <td><code><strong>8/10 (80.0%)</strong></code></td>
+              <td>2 misses honestly <code>UNKNOWN</code> (silent logic bug, closed Shadow DOM)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer>
+      <code>pw-blame</code> · MIT License · Rules run on Python Serverless Functions on Vercel ·
+      <a href="https://github.com/abhieq31/pw-blame/blob/main/eval/RESULTS.md" target="_blank" rel="noreferrer">Full eval/RESULTS.md</a>
+    </footer>
+  </div>
+
+  <script>
+    const BASE = window.location.pathname.startsWith('/pw-blame') ? '/pw-blame' : '';
+    const API_URL = `${BASE}/api/triage`;
+
+    let currentResponse = null;
+    let currentFilter = 'ALL';
+
+    const PRESETS = {
+      strict: {
+        title: 'clicks Checkout button from header',
+        locator: "getByRole('button', { name: 'Checkout' })",
+        httpStatus: '',
+        httpUrl: '',
+        pageError: '',
+        dnsError: '',
+        flaky: false,
+        error: "Error: locator.click: Error: strict mode violation: getByRole('button', { name: 'Checkout' }) resolved to 2 elements:\n    1) <button class=\"checkout-mobile\">Checkout</button>\n    2) <button class=\"checkout-desktop\">Checkout</button>",
+      },
+      http422: {
+        title: 'submits cart checkout to backend API',
+        locator: "locator('#checkout-result')",
+        httpStatus: '422',
+        httpUrl: 'https://shop.example/api/checkout',
+        pageError: '',
+        dnsError: '',
+        flaky: false,
+        error: 'Error: expect(locator).toContainText(expected) failed\nExpected substring: "placed"\nReceived string: "Checkout failed"',
+      },
+      dns: {
+        title: 'opens Help center in new tab',
+        locator: "getByRole('heading', { name: 'Help Center' })",
+        httpStatus: '',
+        httpUrl: 'https://help.external-docs.invalid/guide',
+        pageError: '',
+        dnsError: 'net::ERR_NAME_NOT_RESOLVED',
+        flaky: false,
+        error: 'Error: expect(locator).toBeVisible() failed\nError: element(s) not found',
+      },
+      cookie: {
+        title: 'saves notification preferences',
+        locator: "locator('#save-settings')",
+        httpStatus: '',
+        httpUrl: '',
+        pageError: '',
+        dnsError: '',
+        flaky: false,
+        error: 'TimeoutError: locator.click: Timeout 1500ms exceeded.\nCall log:\n  - waiting for locator(\'#save-settings\')\n  - <div role="dialog" class="cookie-modal-overlay">…</div> intercepts pointer events',
+      },
+    };
+
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showBanner(message, kind = 'info') {
+      const el = document.getElementById('status-banner');
+      if (!message) {
+        el.className = 'status-banner';
+        el.textContent = '';
+        return;
+      }
+      el.className = `status-banner ${kind}`;
+      el.textContent = message;
+    }
+
+    async function callTriage(body, heading, subtitle) {
+      showBanner('Running deterministic Python triage rules…', 'info');
+      try {
+        const resp = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+          throw new Error(data.error || `API returned HTTP ${resp.status}`);
+        }
+        currentResponse = data;
+        currentFilter = 'ALL';
+        document.querySelectorAll('#filter-pills .pill').forEach((p) => {
+          p.classList.toggle('active', p.dataset.verdict === 'ALL');
+        });
+        document.getElementById('results-heading').textContent = heading;
+        document.getElementById('results-subtitle').textContent = subtitle;
+        document.getElementById('copy-md-btn').disabled = false;
+        document.getElementById('download-json-btn').disabled = false;
+        showBanner('', '');
+        renderResults();
+      } catch (err) {
+        showBanner(`Triage failed: ${err.message}`, 'error');
+      }
+    }
+
+    function renderResults() {
+      const summaryGrid = document.getElementById('summary-grid');
+      const tbody = document.getElementById('results-body');
+      if (!currentResponse) {
+        summaryGrid.innerHTML = '';
+        tbody.innerHTML = '<tr><td colspan="6" class="muted">No results yet.</td></tr>';
+        return;
+      }
+
+      const summary = currentResponse.summary || { total: 0, flaky: 0, by_verdict: {} };
+      const bv = summary.by_verdict || {};
+      const stats = [
+        ['Total', summary.total || 0],
+        ['APP_DEFECT', bv.APP_DEFECT || 0],
+        ['TEST_BROKEN', bv.TEST_BROKEN || 0],
+        ['FRAMEWORK_LIMIT', bv.FRAMEWORK_LIMIT || 0],
+        ['EXTERNAL', bv.EXTERNAL || 0],
+        ['UNKNOWN', bv.UNKNOWN || 0],
+        ['FLAKY', summary.flaky || 0],
+      ];
+      summaryGrid.innerHTML = stats
+        .map(
+          ([label, val]) =>
+            `<div class="stat-box"><div class="stat-label">${label}</div><div class="stat-value">${val}</div></div>`
+        )
+        .join('');
+
+      const query = document.getElementById('search-box').value.trim().toLowerCase();
+      const rows = (currentResponse.results || []).filter((r) => {
+        if (currentFilter !== 'ALL' && r.verdict !== currentFilter) return false;
+        if (!query) return true;
+        const hay = `${r.test_title} ${r.primary_category} ${r.primary_aspect_display} ${r.evidence} ${r.suggested_fix}`.toLowerCase();
+        return hay.includes(query);
+      });
+
+      if (!rows.length) {
+        tbody.innerHTML =
+          '<tr><td colspan="6" class="muted">No failures match the current filter.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = rows
+        .map((r) => {
+          const flakyPill = r.flaky ? '<span class="badge badge-FLAKY">FLAKY</span>' : '';
+          const labelsHtml = (r.labels || []).length
+            ? `<details class="labels-details"><summary>${r.labels.length} matched rule(s)</summary><ul>${r.labels
+                .map(
+                  (l) =>
+                    `<li><code>${escapeHtml(l.rule_name)}</code> → ${escapeHtml(l.aspect)} / ${escapeHtml(l.category)} (weight ${escapeHtml(l.weight)}, signals ${escapeHtml(l.signals)})</li>`
+                )
+                .join('')}</ul></details>`
+            : '';
+
+          return `<tr>
+            <td><strong>${escapeHtml(r.test_title)}</strong><div class="muted">${escapeHtml(r.file)}${r.line ? `:${escapeHtml(r.line)}` : ''}</div></td>
+            <td><span class="badge badge-${escapeHtml(r.verdict)}">${escapeHtml(r.verdict)}</span>${flakyPill}</td>
+            <td><div>${escapeHtml(r.primary_category)}</div><div class="muted">${escapeHtml(r.primary_aspect_display)}</div>${labelsHtml}</td>
+            <td><code>${escapeHtml(r.confidence)}</code></td>
+            <td class="evidence-cell">${escapeHtml(r.evidence)}</td>
+            <td>${escapeHtml(r.suggested_fix)}</td>
+          </tr>`;
+        })
+        .join('');
+    }
+
+    async function loadDemoSample(sampleId) {
+      document.querySelectorAll('.demo-card-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.sample === sampleId);
+      });
+      showBanner(`Loading ${sampleId} sample bundle…`, 'info');
+      try {
+        const resp = await fetch(`${BASE}/samples/${sampleId}.json`);
+        if (!resp.ok) throw new Error(`Failed to fetch sample (${resp.status})`);
+        const sample = await resp.json();
+        await callTriage(
+          { mode: 'failures', failures: sample.failures },
+          sample.label,
+          sample.description
+        );
+      } catch (err) {
+        showBanner(`Could not load sample: ${err.message}`, 'error');
+      }
+    }
+
+    function readFileAsText(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = () => reject(new Error('Could not read file'));
+        reader.readAsText(file);
+      });
+    }
+
+    function readFileAsBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = () => reject(new Error('Could not read trace.zip'));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // Tab switching
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tab;
+        document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b === btn));
+        document.querySelectorAll('.tab-panel').forEach((p) => {
+          p.classList.toggle('active', p.id === `tab-${target}`);
+        });
+      });
+    });
+
+    // Demo buttons
+    document.querySelectorAll('.demo-card-btn').forEach((btn) => {
+      btn.addEventListener('click', () => loadDemoSample(btn.dataset.sample));
+    });
+
+    // Upload report handler
+    document.getElementById('run-upload-btn').addEventListener('click', async () => {
+      const reportInput = document.getElementById('report-file');
+      const traceInput = document.getElementById('trace-file');
+      const pasted = document.getElementById('report-paste').value.trim();
+
+      let reportText = pasted;
+      if (reportInput.files && reportInput.files[0]) {
+        reportText = await readFileAsText(reportInput.files[0]);
+      }
+      if (!reportText) {
+        showBanner('Please upload a report.json file or paste its JSON contents.', 'error');
+        return;
+      }
+
+      const payload = { mode: 'report', report: reportText };
+      if (traceInput.files && traceInput.files[0]) {
+        payload.trace_zip_b64 = await readFileAsBase64(traceInput.files[0]);
+      }
+      await callTriage(payload, 'Uploaded Playwright Report', 'Live analysis from /api/triage');
+    });
+
+    // Preset chips
+    document.querySelectorAll('.preset-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const p = PRESETS[btn.dataset.preset];
+        if (!p) return;
+        document.getElementById('snip-title').value = p.title;
+        document.getElementById('snip-locator').value = p.locator;
+        document.getElementById('snip-http-status').value = p.httpStatus;
+        document.getElementById('snip-http-url').value = p.httpUrl;
+        document.getElementById('snip-page-error').value = p.pageError;
+        document.getElementById('snip-dns-error').value = p.dnsError;
+        document.getElementById('snip-flaky').checked = p.flaky;
+        document.getElementById('snip-error').value = p.error;
+      });
+    });
+
+    // Snippet classify handler
+    document.getElementById('run-snippet-btn').addEventListener('click', async () => {
+      const err = document.getElementById('snip-error').value.trim();
+      if (!err) {
+        showBanner('Please paste a Playwright error message or choose a preset.', 'error');
+        return;
+      }
+      await callTriage(
+        {
+          mode: 'snippet',
+          test_title: document.getElementById('snip-title').value.trim() || 'pasted failure',
+          locator: document.getElementById('snip-locator').value.trim() || null,
+          http_status: document.getElementById('snip-http-status').value.trim() || null,
+          http_url: document.getElementById('snip-http-url').value.trim() || '',
+          page_error: document.getElementById('snip-page-error').value.trim() || '',
+          dns_error: document.getElementById('snip-dns-error').value.trim() || '',
+          flaky: document.getElementById('snip-flaky').checked,
+          error_message: err,
+        },
+        'Pasted Error Snippet',
+        'Single-failure classification from /api/triage'
+      );
+    });
+
+    // Verdict filters & search
+    document.querySelectorAll('#filter-pills .pill').forEach((pill) => {
+      pill.addEventListener('click', () => {
+        currentFilter = pill.dataset.verdict;
+        document.querySelectorAll('#filter-pills .pill').forEach((p) => {
+          p.classList.toggle('active', p === pill);
+        });
+        renderResults();
+      });
+    });
+    document.getElementById('search-box').addEventListener('input', renderResults);
+
+    // Copy Markdown
+    document.getElementById('copy-md-btn').addEventListener('click', async (event) => {
+      if (!currentResponse || !currentResponse.markdown) return;
+      const btn = event.currentTarget;
+      await navigator.clipboard.writeText(currentResponse.markdown);
+      const prev = btn.textContent;
+      btn.textContent = 'Copied!';
+      setTimeout(() => { btn.textContent = prev; }, 1600);
+    });
+
+    // Download JSON
+    document.getElementById('download-json-btn').addEventListener('click', () => {
+      if (!currentResponse) return;
+      const { markdown, ...jsonOnly } = currentResponse;
+      const blob = new Blob([JSON.stringify(jsonOnly, null, 2) + '\n'], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'pw-blame-triage.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    // Initial load: triage Demo v4 live immediately.
+    loadDemoSample('v4');
+  </script>
+</body>
+</html>

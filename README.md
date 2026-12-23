@@ -4,6 +4,8 @@ A Playwright test fails in CI: **do you fix the test, or file a bug?**
 `pw-blame` reads a Playwright JSON report (and optional `trace.zip` / `error-context.md` artifacts) and assigns a deterministic, evidence-backed blame verdict for every failure.
 Rules run first and explain themselves; an optional Gemini `--explain` mode only adds commentary and never overrides a rule verdict.
 
+**Live web demo:** https://pages.abhieq31.com/pw-blame (runs the Python rules engine via Vercel Functions — try the `v2`/`v3`/`v4` runs, upload a `report.json` + `trace.zip`, or paste an error snippet).
+
 ## Research basis
 
 `pw-blame` implements the failure taxonomy from Table II of Zhang, Yao, Ding, Liao, and Shang (ASE 2025), *"Who's to Blame? Rethinking the Brittleness of Automated Web GUI Testing from a Pragmatic Perspective"* — [PDF](https://ece.uwaterloo.ca/~wshang/pubs/HAONAN_ASE_25.pdf) · [DOI](https://doi.org/10.1109/ase63991.2025.00251).
