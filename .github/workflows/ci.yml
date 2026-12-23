@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  lint-test-eval:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install pw-blame and dev tools
+        run: pip install -e ".[dev]"
+
+      - name: Lint with ruff
+        run: ruff check .
+
+      - name: Run unit tests
+        run: pytest -v
+
+      - name: Install demo Playwright dependencies
+        working-directory: demo
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Verify demo v1 passes
+        working-directory: demo
+        env:
+          APP_VERSION: v1
+          PORT: "3100"
+        run: npx playwright test
+
+      - name: Run demo v2 (expected failures)
+        working-directory: demo
+        continue-on-error: true
+        env:
+          APP_VERSION: v2
+          PORT: "3101"
+        run: npx playwright test
+
+      - name: Triage demo v2 report with pw-blame
+        run: pw-blame demo/report.json --trace-dir demo/test-results --md demo/triage.md --json demo/triage.json
+
+      - name: Evaluate against ground truth
+        run: python eval/run_eval.py
+
+      - name: Upload triage and evaluation artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: pw-blame-demo-artifacts
+          path: |
+            demo/report.json
+            demo/triage.md
+            eval/RESULTS.md
