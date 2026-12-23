@@ -16,12 +16,13 @@ function parseArgs(argv) {
 
 function page(title, body, version, { headerCookieOverlay = false } = {}) {
   const isV2 = version === 'v2';
+  const checkoutTarget = version === 'v4' ? '/checkout?mode=express' : '/cart';
   const checkoutButtons = isV2
     ? `<div class="header-actions">
         <button type="button" class="checkout-mobile" onclick="location.href='/cart'">Checkout</button>
         <button type="button" class="checkout-desktop" onclick="location.href='/cart'">Checkout</button>
       </div>`
-    : `<button type="button" id="header-checkout" onclick="location.href='/cart'">Checkout</button>`;
+    : `<button type="button" id="header-checkout" onclick="location.href='${checkoutTarget}'">Checkout</button>`;
 
   const cookieOverlay = headerCookieOverlay
     ? `<div class="cookie-consent-overlay" role="dialog" aria-label="Cookie consent" style="position: absolute; inset: 0; background: rgba(0, 0, 0, 0.75); color: #fff; display: flex; align-items: center; justify-content: center; gap: 12px; z-index: 1000;">
@@ -104,12 +105,41 @@ function sendJson(res, payload, status = 200) {
 function renderHome(version) {
   const isV2 = version === 'v2';
   const isV3 = version === 'v3';
+  const isV4 = version === 'v4';
   const submitLabel = isV2 ? 'Save' : 'Submit';
   const clearClass = isV2 ? 'clear-finished-btn' : 'clear-completed-btn';
   const inputPlaceholder = isV3 ? 'Enter a new item' : 'Add a task';
   const todoItem = isV2
     ? `<li><div class="todo-item-card"><button type="button" class="toggle-btn">Mark done</button> Write triage docs</div></li>`
     : `<li><button type="button" class="toggle-btn">Mark done</button> Write triage docs</li>`;
+
+  const clearButtonHtml = isV4
+    ? `<div id="clear-host"></div>`
+    : `<button type="button" class="${clearClass}">Clear Done</button>`;
+
+  const listHtml = isV4
+    ? `<div class="todo-grid">
+          <div class="todo-row"><button type="button" class="toggle-btn">Mark done</button> Write triage docs</div>
+        </div>`
+    : `<ul class="todo-list">
+          ${todoItem}
+        </ul>`;
+
+  const submitCheck = isV4 ? `if (!text || text.length < 100) return;` : `if (!text) return;`;
+  const clearScript = isV4
+    ? `const clearHost = document.getElementById('clear-host');
+      const shadowRoot = clearHost.attachShadow({ mode: 'closed' });
+      const closedClearBtn = document.createElement('button');
+      closedClearBtn.type = 'button';
+      closedClearBtn.className = 'clear-completed-btn';
+      closedClearBtn.textContent = 'Clear Done';
+      closedClearBtn.addEventListener('click', () => {
+        status.textContent = 'Cleared completed tasks';
+      });
+      shadowRoot.appendChild(closedClearBtn);`
+    : `document.querySelector('.${clearClass}').addEventListener('click', () => {
+        status.textContent = 'Cleared completed tasks';
+      });`;
 
   return page(
     'Todos',
@@ -119,32 +149,28 @@ function renderHome(version) {
         <input id="todo-input" name="todo" placeholder="${inputPlaceholder}" />
         <button type="submit">${submitLabel}</button>
       </form>
-      <button type="button" class="${clearClass}">Clear Done</button>
+      ${clearButtonHtml}
       <section class="todo-panel">
-        <ul class="todo-list">
-          ${todoItem}
-        </ul>
+        ${listHtml}
       </section>
       <p id="todo-status" class="status"></p>
     </main>
     <script>
       const form = document.getElementById('todo-form');
       const input = document.getElementById('todo-input');
-      const list = document.querySelector('.todo-list');
+      const list = document.querySelector('.todo-list') || document.querySelector('.todo-grid');
       const status = document.getElementById('todo-status');
       form.addEventListener('submit', (event) => {
         event.preventDefault();
         const text = input.value.trim();
-        if (!text) return;
-        const li = document.createElement('li');
-        li.textContent = text;
-        list.appendChild(li);
+        ${submitCheck}
+        const item = document.createElement('li');
+        item.textContent = text;
+        list.appendChild(item);
         input.value = '';
         status.textContent = 'Added: ' + text;
       });
-      document.querySelector('.${clearClass}').addEventListener('click', () => {
-        status.textContent = 'Cleared completed tasks';
-      });
+      ${clearScript}
       document.querySelector('.toggle-btn').addEventListener('click', (event) => {
         event.currentTarget.textContent = 'Completed';
         status.textContent = 'Task toggled';
@@ -174,11 +200,15 @@ function renderBilling(version) {
 
 function renderCheckout(mode, version) {
   const isV2 = version === 'v2';
+  const isV4 = version === 'v4';
   if (mode === 'express') {
     const termsBlock = isV2
       ? `<div style="margin: 12px 0;">
           <label><input type="checkbox" id="accept-terms" /> Accept terms and conditions</label>
         </div>`
+      : '';
+    const chatWidget = isV4
+      ? `<div class="third-party chat-widget-overlay" style="position: fixed; inset: 0; background: rgba(0, 0, 0, 0.35); z-index: 1000; display: flex; align-items: center; justify-content: center;">Live Chat Widget</div>`
       : '';
     const submitHandler = isV2
       ? `const accepted = document.getElementById('accept-terms').checked;
@@ -196,6 +226,7 @@ function renderCheckout(mode, version) {
         <button type="button" id="place-order">Place Express Order</button>
         <p id="order-status" class="status"></p>
       </main>
+      ${chatWidget}
       <script>
         document.getElementById('place-order').addEventListener('click', () => {
           ${submitHandler}
@@ -205,8 +236,17 @@ function renderCheckout(mode, version) {
     );
   }
   if (mode === 'shipping') {
-    const changeHandler = isV2
-      ? `city.innerHTML = '<option value="">Loading...</option>';
+    let changeHandler = `city.innerHTML = '<option value="">Select city</option>';
+          const cities = country.value === 'Canada' ? ['Toronto', 'Guelph'] : ['Seattle', 'Boston'];
+          for (const name of cities) {
+            const opt = document.createElement('option');
+            opt.value = name;
+            opt.textContent = name;
+            city.appendChild(opt);
+          }
+          city.disabled = false;`;
+    if (isV2) {
+      changeHandler = `city.innerHTML = '<option value="">Loading...</option>';
           city.disabled = true;
           const selected = country.value;
           setTimeout(() => {
@@ -219,16 +259,10 @@ function renderCheckout(mode, version) {
               city.appendChild(opt);
             }
             city.disabled = false;
-          }, 800);`
-      : `city.innerHTML = '<option value="">Select city</option>';
-          const cities = country.value === 'Canada' ? ['Toronto', 'Guelph'] : ['Seattle', 'Boston'];
-          for (const name of cities) {
-            const opt = document.createElement('option');
-            opt.value = name;
-            opt.textContent = name;
-            city.appendChild(opt);
-          }
-          city.disabled = false;`;
+          }, 800);`;
+    } else if (isV4) {
+      changeHandler = `loadRegionalCities(country.value);`;
+    }
     return page(
       'Shipping',
       `<main>
@@ -330,6 +364,7 @@ function renderArchive(version) {
 function renderSettings(version) {
   const isV2 = version === 'v2';
   const isV3 = version === 'v3';
+  const isV4 = version === 'v4';
   const modal = isV2
     ? `<div class="cookie-modal-overlay" role="dialog" aria-modal="true" aria-label="Cookie Preferences">
         <div class="cookie-modal-card">
@@ -338,6 +373,9 @@ function renderSettings(version) {
           <button type="button" id="dismiss-cookie">Accept Cookies</button>
         </div>
       </div>`
+    : '';
+  const loadingCurtain = isV4
+    ? `<div class="loading-curtain" style="position: fixed; inset: 0; background: rgba(255, 255, 255, 0.65); z-index: 1000;">Loading preferences...</div>`
     : '';
   const checkbox = isV3
     ? `<div style="margin: 12px 0;">
@@ -353,6 +391,7 @@ function renderSettings(version) {
       <p id="settings-status" class="status"></p>
     </main>
     ${modal}
+    ${loadingCurtain}
     <script>
       document.getElementById('save-settings').addEventListener('click', () => {
         document.getElementById('settings-status').textContent = 'Preferences saved';
@@ -447,13 +486,22 @@ function renderCart(mode, version) {
   } else if (version === 'v3') {
     // Tax (10%) applied twice to the $40.00 subtotal: 40 * 1.1 * 1.1 = $48.40.
     total = '$48.40';
+  } else if (version === 'v4') {
+    // Currency formatting bug displays cents without dividing by 100.
+    total = '$4000';
   }
-  const couponHandler =
-    version === 'v2'
-      ? `const raw = undefined;
+
+  let couponHandler = `document.getElementById('coupon-status').textContent = 'Coupon applied';`;
+  if (version === 'v2') {
+    couponHandler = `const raw = undefined;
           raw.toUpperCase();
-          document.getElementById('coupon-status').textContent = 'Coupon applied';`
-      : `document.getElementById('coupon-status').textContent = 'Coupon applied';`;
+          document.getElementById('coupon-status').textContent = 'Coupon applied';`;
+  } else if (version === 'v4') {
+    couponHandler = `const resp = await fetch('/api/coupon', { method: 'POST' });
+          document.getElementById('coupon-status').textContent = resp.ok
+            ? 'Coupon applied'
+            : 'Coupon rejected';`;
+  }
 
   const couponBlock =
     mode === 'coupon'
@@ -463,7 +511,7 @@ function renderCart(mode, version) {
           <p id="coupon-status" class="status"></p>
         </section>
         <script>
-          document.getElementById('apply-coupon').addEventListener('click', () => {
+          document.getElementById('apply-coupon').addEventListener('click', async () => {
             ${couponHandler}
           });
         </script>`
@@ -500,8 +548,19 @@ const server = http.createServer((req, res) => {
       sendJson(res, { error: 'Database connection lost' }, 500);
     } else if (version === 'v3') {
       sendJson(res, { error: 'Unprocessable Entity: cart validation failed' }, 422);
+    } else if (version === 'v4') {
+      sendJson(res, { error: 'Payment gateway unavailable' }, 503);
     } else {
       sendJson(res, { orderId: 'ORD-101' }, 200);
+    }
+    return;
+  }
+
+  if (pathname === '/api/coupon' && req.method === 'POST') {
+    if (version === 'v4') {
+      sendJson(res, { error: 'Coupon conflict' }, 409);
+    } else {
+      sendJson(res, { applied: true }, 200);
     }
     return;
   }

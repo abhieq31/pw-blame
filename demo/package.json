@@ -7,9 +7,11 @@
     "start:v1": "node app/server.mjs --version=v1 --port=3100",
     "start:v2": "node app/server.mjs --version=v2 --port=3101",
     "start:v3": "node app/server.mjs --version=v3 --port=3102",
+    "start:v4": "node app/server.mjs --version=v4 --port=3103",
     "test:v1": "APP_VERSION=v1 PORT=3100 npx playwright test",
     "test:v2": "APP_VERSION=v2 PORT=3101 npx playwright test",
-    "test:v3": "APP_VERSION=v3 PORT=3102 npx playwright test"
+    "test:v3": "APP_VERSION=v3 PORT=3102 npx playwright test",
+    "test:v4": "APP_VERSION=v4 PORT=3103 npx playwright test"
   },
   "devDependencies": {
     "@playwright/test": "1.65.2"

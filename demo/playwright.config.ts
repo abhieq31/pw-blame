@@ -1,10 +1,17 @@
 import { defineConfig } from '@playwright/test';
 
 const appVersion = process.env.APP_VERSION || 'v1';
-const defaultPort = appVersion === 'v2' ? '3101' : appVersion === 'v3' ? '3102' : '3100';
+const defaultPort =
+  appVersion === 'v2' ? '3101' : appVersion === 'v3' ? '3102' : appVersion === 'v4' ? '3103' : '3100';
 const port = Number(process.env.PORT || defaultPort);
-const outputFile = appVersion === 'v3' ? 'report_v3.json' : 'report.json';
-const outputDir = appVersion === 'v3' ? 'test-results-v3' : 'test-results';
+const outputFile =
+  appVersion === 'v3' ? 'report_v3.json' : appVersion === 'v4' ? 'report_v4.json' : 'report.json';
+const outputDir =
+  appVersion === 'v3'
+    ? 'test-results-v3'
+    : appVersion === 'v4'
+      ? 'test-results-v4'
+      : 'test-results';
 
 export default defineConfig({
   testDir: './tests',

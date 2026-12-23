@@ -1,0 +1,11 @@
+test_name,expected_aspect,expected_verdict,note
+adds a todo using Submit button,APP_DEFECT,APP_DEFECT,Silent frontend logic bug drops valid todo submissions (inverted length check)
+clears completed todos via action class,WEB_APP_COMPLEXITY,TEST_BROKEN,Clear Done button moved inside a closed Shadow DOM custom element
+toggles first todo using structural CSS path,TEST_SCRIPT_DESIGN,TEST_BROKEN,Todo list refactored from ul/li to div grid breaking structural CSS path
+clicks Checkout button from header,TEST_SCRIPT_DESIGN,TEST_BROKEN,Header Checkout button now routes to /checkout?mode=express instead of /cart
+completes express checkout workflow,EXTERNAL_FACTORS,EXTERNAL,Third-party chat widget overlay intercepts Place Express Order click
+selects shipping country and city,APP_DEFECT,APP_DEFECT,Uncaught ReferenceError in country change handler prevents city options from loading
+saves notification preferences,AUTOMATION_FRAMEWORK,FRAMEWORK_LIMIT,Non-modal loading curtain div remains mounted and intercepts Save Preferences click
+submits cart checkout to backend API,APP_DEFECT,APP_DEFECT,POST /api/checkout returns 503 Service Unavailable
+calculates cart total accurately,APP_DEFECT,APP_DEFECT,Currency formatting bug displays cents without dividing by 100 ($4000)
+applies coupon code on cart page,APP_DEFECT,APP_DEFECT,POST /api/coupon returns 409 Conflict and UI renders Coupon rejected

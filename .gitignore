@@ -15,9 +15,11 @@ venv/
 demo/node_modules/
 demo/test-results/
 demo/test-results-v3/
+demo/test-results-v4/
 demo/playwright-report/
 demo/report.json
 demo/report_v3.json
+demo/report_v4.json
 demo/triage.*
 
 # OS / editor

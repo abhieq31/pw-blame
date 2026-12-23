@@ -1,4 +1,4 @@
-"""Evaluate pw-blame against demo/ground_truth.csv (v2) and held-out v3 benchmark."""
+"""Evaluate pw-blame on in-sample v2, v3 (frozen vs post-fix), and unseen held-out v4."""
 
 from __future__ import annotations
 
@@ -16,40 +16,32 @@ from pw_blame.rules import apply_rules
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
-# Concrete, non-overfitted diagnoses for observed misses on the frozen held-out v3 run.
+# Recorded truly-unseen v3 score from commit f20e19e (before 4xx/DNS fixes in b2ed3b6).
+_V3_FROZEN_NOTE = (
+    "2/6 (33.3%) verdict accuracy, 1/6 (16.7%) primary aspect accuracy, "
+    "1/6 (16.7%) multi-label recall (3 of 9 rows passed and dropped)"
+)
+
+# Concrete diagnoses for misses on v3 after general 4xx/DNS fixes (intentionally not patched).
 _V3_MISS_EXPLANATIONS: dict[str, str] = {
     "clicks Checkout button from header": (
-        "Taxonomy/rule disagreement: `rule_pointer_intercepted` matches `dialog`/`cookie`/"
-        "`overlay` and maps it to `EXTERNAL` / `EXTERNAL_FACTORS` (`Application-native dynamic "
-        "pop-ups`, matching ASE 2025 Table II), whereas `ground_truth_v3.csv` labeled it "
-        "`TEST_BROKEN` / `WEB_APP_COMPLEXITY`."
+        "Taxonomy/rule disagreement (intentionally NOT patched): `rule_pointer_intercepted` "
+        "maps `dialog`/`cookie`/`overlay` to `EXTERNAL` / `EXTERNAL_FACTORS` "
+        "(`Application-native dynamic pop-ups`, matching ASE 2025 Table II), whereas "
+        "`ground_truth_v3.csv` labeled it `TEST_BROKEN` / `WEB_APP_COMPLEXITY`."
     ),
     "displays upcoming billing deadline": (
-        "Heuristics confuse a date bug with stale test data: `rule_test_data_specificity` fires "
-        "whenever `Expected` contains a date token (`2025-06-15`), and "
-        "`rule_business_assertion_defect` explicitly skips assertions containing dates. "
-        "Without app-side or clock context, the rules cannot tell a 1-day timezone formatting "
-        "bug apart from a drifted hardcoded date."
+        "Heuristics confuse a date bug with stale test data (intentionally NOT patched): "
+        "`rule_test_data_specificity` fires whenever `Expected` contains a date token "
+        "(`2025-06-15`), and `rule_business_assertion_defect` skips assertions containing dates. "
+        "Without clock/app context, rules cannot tell a 1-day timezone formatting bug apart "
+        "from a drifted hardcoded date."
     ),
     "clicks export button below archive list": (
-        "Verdict matched (`TEST_BROKEN`), aspect missed: hiding `#export-archive` with CSS "
-        "`display: none` inside a hover-only menu surfaces as Playwright's `element is not "
-        "visible`, which triggers `rule_interaction_readiness` (`TEST_SCRIPT_DESIGN`). "
-        "Rules do not inspect CSS `:hover` rules or menu structure."
-    ),
-    "opens Help center in new tab": (
-        "No DNS/network-failure rule exists: the popup tab opened (so `waitForEvent('popup')` "
-        "succeeded and `rule_cross_window_tab` did not fire), then `expect(heading).toBeVisible()` "
-        "failed with `element(s) not found`. Trace `.network` recorded `status=-1` "
-        "(`net::ERR_NAME_NOT_RESOLVED`) for the external `.invalid` host, which `parse.py` "
-        "ignores because it only extracts HTTP `status >= 500`."
-    ),
-    "submits cart checkout to backend API": (
-        "HTTP 4xx responses are not extracted: trace `.network` recorded `POST /api/checkout` "
-        "returning `422 Unprocessable Entity`, but `parse.py` only collects `status >= 500` "
-        "and `rule_server_5xx` only checks 5xx. The remaining assertion "
-        "(`Expected substring: \"placed\"` vs `Received string: \"Checkout failed\"`) matched "
-        "no rule, so `pw-blame` returned `UNKNOWN`."
+        "Verdict matched (`TEST_BROKEN`), aspect missed (intentionally NOT patched): CSS "
+        "`display: none` inside a hover-only menu surfaces as `element is not visible`, "
+        "triggering `rule_interaction_readiness` (`TEST_SCRIPT_DESIGN`). Rules do not inspect "
+        "CSS `:hover` rules or menu structure."
     ),
 }
 
@@ -63,6 +55,22 @@ _V3_DROPPED_NOTES: dict[str, str] = {
     "applies coupon code on cart page": (
         "test only asserts `#coupon-status` equals `'Coupon applied'` "
         "and never checks `#cart-total`."
+    ),
+}
+
+# Concrete diagnoses for misses on the truly unseen v4 run (frozen rules; zero post-hoc edits).
+_V4_MISS_EXPLANATIONS: dict[str, str] = {
+    "adds a todo using Submit button": (
+        "Silent logic bug produces no diagnostic signal: the inverted length check "
+        "(`text.length < 100`) drops the submission without throwing a JS error or failing "
+        "any network request, leaving `#todo-status` empty. `Expected: \"Added: Buy milk\"` "
+        "vs `Received: \"\"` matches no rule, so `pw-blame` honestly returns `UNKNOWN`."
+    ),
+    "clears completed todos via action class": (
+        "Closed Shadow DOM hides the button from Playwright and trace snapshots: "
+        "`attachShadow({ mode: 'closed' })` prevents the error message and snapshot from "
+        "exposing any shadow-root cue, so the timeout reads as a generic missing locator "
+        "and `pw-blame` honestly returns `UNKNOWN`."
     ),
 }
 
@@ -314,7 +322,7 @@ def _format_in_sample(result: DatasetEval, note: str) -> list[str]:
     lines = [
         "# Evaluation Results",
         "",
-        "## Summary",
+        "## In-sample results (`demo v2`)",
         "",
         f"- **Dataset:** `{result.truth_path.name}` ({total} seeded failures against demo app v2)",
         f"- **Verdict accuracy:** {result.verdict_correct}/{total} ({v_pct:.1f}%)",
@@ -334,8 +342,8 @@ def _format_in_sample(result: DatasetEval, note: str) -> list[str]:
             "",
         ]
     )
-    lines.extend(_format_table_and_matrices(result, heading_prefix="##"))
-    lines.extend(["", "## Misses & Analysis", ""])
+    lines.extend(_format_table_and_matrices(result, heading_prefix="###"))
+    lines.extend(["", "### Misses & Analysis (`demo v2`)", ""])
 
     misses = [row for row in result.eval_rows if not (row.verdict_ok and row.aspect_ok)]
     if not misses:
@@ -360,7 +368,7 @@ def _format_in_sample(result: DatasetEval, note: str) -> list[str]:
     return lines
 
 
-def _format_held_out(result: DatasetEval) -> list[str]:
+def _format_v3_section(result: DatasetEval) -> list[str]:
     scored = len(result.eval_rows)
     v_pct = (result.verdict_correct / scored * 100.0) if scored else 0.0
     a_pct = (result.aspect_correct / scored * 100.0) if scored else 0.0
@@ -370,17 +378,19 @@ def _format_held_out(result: DatasetEval) -> list[str]:
         "",
         "---",
         "",
-        "## Held-out (unseen) results",
+        "## `demo v3` results (frozen unseen vs post-fix — NO LONGER UNSEEN)",
         "",
         f"- **Dataset:** `{result.truth_path.name}` "
         f"({result.total_truth} authored rows against demo app v3; "
         f"{len(result.dropped_passing)} passed and dropped; {scored} failing rows scored)",
-        f"- **Verdict accuracy:** {result.verdict_correct}/{scored} ({v_pct:.1f}%)",
-        f"- **Primary paper-aspect accuracy:** {result.aspect_correct}/{scored} ({a_pct:.1f}%)",
-        f"- **Multi-label aspect recall:** {result.recall_correct}/{scored} ({r_pct:.1f}%)",
-        "- **Frozen analyzer:** `pw_blame/rules.py`, `pw_blame/classify.py`, and "
-        "`pw_blame/parse.py` were NOT edited for v3. Neither the app changes nor the v1 tests "
-        "were tweaked to force failures or improve scores.",
+        f"- **Frozen rules (truly unseen, commit `f20e19e`):** {_V3_FROZEN_NOTE}",
+        f"- **After general 4xx + DNS fixes (commit `b2ed3b6`, NO LONGER UNSEEN):** "
+        f"{result.verdict_correct}/{scored} ({v_pct:.1f}%) verdict accuracy, "
+        f"{result.aspect_correct}/{scored} ({a_pct:.1f}%) primary aspect accuracy, "
+        f"{result.recall_correct}/{scored} ({r_pct:.1f}%) multi-label recall",
+        "- **Scope discipline:** only general HTTP 4xx and `net::ERR_NAME_NOT_RESOLVED` DNS "
+        "handling were added; cookie overlay, timezone date, and hover-only menu rules were "
+        "intentionally NOT patched.",
         "",
         "### Dropped rows (passed on v3)",
         "",
@@ -397,11 +407,11 @@ def _format_held_out(result: DatasetEval) -> list[str]:
 
     lines.append("")
     lines.extend(_format_table_and_matrices(result, heading_prefix="###"))
-    lines.extend(["", "### Misses & Analysis (Held-out v3)", ""])
+    lines.extend(["", "### Remaining Misses & Analysis (`demo v3`, post-fix)", ""])
 
     misses = [row for row in result.eval_rows if not (row.verdict_ok and row.aspect_ok)]
     if not misses:
-        lines.append("No misses on the scored held-out v3 failures.")
+        lines.append("No misses on the scored v3 failures.")
     else:
         for row in misses:
             diag = row.diagnosis
@@ -409,6 +419,65 @@ def _format_held_out(result: DatasetEval) -> list[str]:
             pred_a = diag.primary_aspect.value if diag else "MISSING"
             ev = diag.evidence if diag else "missing from report_v3.json"
             why = _V3_MISS_EXPLANATIONS.get(
+                row.truth.test_name,
+                f"Ground truth note: {row.truth.note}.",
+            )
+            lines.append(
+                f"- **`{row.truth.test_name}`**: expected `{row.truth.expected_verdict}` / "
+                f"`{row.truth.expected_aspect}`, got `{pred_v}` / `{pred_a}`. "
+                f"Evidence seen: `{_escape_md(ev, limit=120)}`. {why}"
+            )
+    return lines
+
+
+def _format_v4_held_out(result: DatasetEval) -> list[str]:
+    scored = len(result.eval_rows)
+    v_pct = (result.verdict_correct / scored * 100.0) if scored else 0.0
+    a_pct = (result.aspect_correct / scored * 100.0) if scored else 0.0
+    r_pct = (result.recall_correct / scored * 100.0) if scored else 0.0
+
+    lines = [
+        "",
+        "---",
+        "",
+        "## Held-out (unseen) results (`demo v4`)",
+        "",
+        f"- **Dataset:** `{result.truth_path.name}` "
+        f"({result.total_truth} authored rows against demo app v4; "
+        f"{len(result.dropped_passing)} passed and dropped; {scored} failing rows scored)",
+        f"- **Verdict accuracy:** {result.verdict_correct}/{scored} ({v_pct:.1f}%)",
+        f"- **Primary paper-aspect accuracy:** {result.aspect_correct}/{scored} ({a_pct:.1f}%)",
+        f"- **Multi-label aspect recall:** {result.recall_correct}/{scored} ({r_pct:.1f}%)",
+        "- **Frozen analyzer:** `demo/ground_truth_v4.csv` and `--version=v4` were written "
+        "after commit `b2ed3b6` with `pw_blame/rules.py`, `pw_blame/classify.py`, "
+        "`pw_blame/parse.py`, and `demo/tests/todo-checkout.spec.ts` completely untouched.",
+        "",
+        "### Dropped rows (passed on v4)",
+        "",
+    ]
+    if not result.dropped_passing:
+        lines.append("None — all 10 ground truth rows failed on v4.")
+    else:
+        for row in result.dropped_passing:
+            lines.append(
+                f"- **`{row.test_name}`** (`{row.note}`): dropped because the unmodified v1 "
+                "test passed on v4."
+            )
+
+    lines.append("")
+    lines.extend(_format_table_and_matrices(result, heading_prefix="###"))
+    lines.extend(["", "### Misses & Analysis (Held-out v4)", ""])
+
+    misses = [row for row in result.eval_rows if not (row.verdict_ok and row.aspect_ok)]
+    if not misses:
+        lines.append("No misses on the scored held-out v4 failures.")
+    else:
+        for row in misses:
+            diag = row.diagnosis
+            pred_v = diag.verdict.value if diag else "MISSING"
+            pred_a = diag.primary_aspect.value if diag else "MISSING"
+            ev = diag.evidence if diag else "missing from report_v4.json"
+            why = _V4_MISS_EXPLANATIONS.get(
                 row.truth.test_name,
                 f"Ground truth note: {row.truth.note}.",
             )
@@ -430,6 +499,9 @@ def run_evaluation(
     report_v3_path: Path | None = None,
     truth_v3_path: Path | None = None,
     trace_dir_v3: Path | None = None,
+    report_v4_path: Path | None = None,
+    truth_v4_path: Path | None = None,
+    trace_dir_v4: Path | None = None,
 ) -> str:
     v2_result = _evaluate_dataset(report_path, truth_path, trace_dir, drop_passing=False)
     lines = _format_in_sample(v2_result, note=note)
@@ -446,7 +518,21 @@ def run_evaluation(
             trace_dir_v3 if (trace_dir_v3 is not None and trace_dir_v3.exists()) else None,
             drop_passing=True,
         )
-        lines.extend(_format_held_out(v3_result))
+        lines.extend(_format_v3_section(v3_result))
+
+    if (
+        report_v4_path is not None
+        and truth_v4_path is not None
+        and report_v4_path.exists()
+        and truth_v4_path.exists()
+    ):
+        v4_result = _evaluate_dataset(
+            report_v4_path,
+            truth_v4_path,
+            trace_dir_v4 if (trace_dir_v4 is not None and trace_dir_v4.exists()) else None,
+            drop_passing=True,
+        )
+        lines.extend(_format_v4_held_out(v4_result))
 
     markdown = "\n".join(lines) + "\n"
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -455,7 +541,7 @@ def run_evaluation(
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Evaluate pw-blame on v2 and held-out v3 sets")
+    parser = argparse.ArgumentParser(description="Evaluate pw-blame on v2, v3, and unseen v4 sets")
     parser.add_argument("--report", type=Path, default=REPO_ROOT / "demo" / "report.json")
     parser.add_argument("--truth", type=Path, default=REPO_ROOT / "demo" / "ground_truth.csv")
     parser.add_argument("--trace-dir", type=Path, default=REPO_ROOT / "demo" / "test-results")
@@ -465,6 +551,13 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--trace-dir-v3", type=Path, default=REPO_ROOT / "demo" / "test-results-v3"
+    )
+    parser.add_argument("--report-v4", type=Path, default=REPO_ROOT / "demo" / "report_v4.json")
+    parser.add_argument(
+        "--truth-v4", type=Path, default=REPO_ROOT / "demo" / "ground_truth_v4.csv"
+    )
+    parser.add_argument(
+        "--trace-dir-v4", type=Path, default=REPO_ROOT / "demo" / "test-results-v4"
     )
     parser.add_argument("--out", type=Path, default=REPO_ROOT / "eval" / "RESULTS.md")
     parser.add_argument(
@@ -490,6 +583,9 @@ def main(argv: list[str] | None = None) -> int:
         report_v3_path=args.report_v3,
         truth_v3_path=args.truth_v3,
         trace_dir_v3=args.trace_dir_v3,
+        report_v4_path=args.report_v4,
+        truth_v4_path=args.truth_v4,
+        trace_dir_v4=args.trace_dir_v4,
     )
     print(markdown)
     return 0

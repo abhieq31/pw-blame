@@ -41,7 +41,8 @@ To reproduce the controlled v1 → v2 demo run:
 cd demo && npm install
 APP_VERSION=v1 npx playwright test   # 14/14 pass
 APP_VERSION=v2 npx playwright test   # 14/14 fail (expected; emits report.json + test-results/)
-APP_VERSION=v3 npx playwright test   # 6/14 fail on held-out v3 (emits report_v3.json + test-results-v3/)
+APP_VERSION=v3 npx playwright test   # 6/14 fail on v3 (emits report_v3.json + test-results-v3/)
+APP_VERSION=v4 npx playwright test   # 10/14 fail on unseen v4 (emits report_v4.json + test-results-v4/)
 cd .. && python eval/run_eval.py
 ```
 
@@ -78,22 +79,25 @@ Summary (14 failures): APP_DEFECT: 3, EXTERNAL: 1, FRAMEWORK_LIMIT: 1, TEST_BROK
 ## Evaluation results
 
 `demo/ground_truth.csv` (v2) was committed before `pw_blame/rules.py` or `eval/run_eval.py` existed (`de4301c`).
-`demo/ground_truth_v3.csv` (held-out unseen v3) was scored with `rules.py`, `classify.py`, and `parse.py` **frozen** (`b5165dd`).
+`demo/ground_truth_v3.csv` was first scored with frozen rules (`f20e19e`), then re-scored after adding general HTTP 4xx and DNS failure detection (`b2ed3b6`, so `v3` is **no longer unseen**).
+`demo/ground_truth_v4.csv` is the next truly unseen benchmark, scored with `rules.py`, `classify.py`, and `parse.py` untouched.
 Full tables, confusion matrices, dropped rows, and miss explanations live in [eval/RESULTS.md](eval/RESULTS.md).
 
 | Split / Run | Verdict accuracy | Primary aspect accuracy | Multi-label recall | Notes |
 | --- | :---: | :---: | :---: | --- |
 | In-sample (`demo v2`, pre-trace baseline) | 10/14 (71.4%) | 10/14 (71.4%) | 10/14 (71.4%) | 4 misses honestly marked `UNKNOWN` |
 | In-sample (`demo v2`, post-trace) | 14/14 (100.0%) | 14/14 (100.0%) | 14/14 (100.0%) | Recovers HTTP 500, `pageError`, role/text rename, CSS class rename |
-| **Held-out unseen (`demo v3`, frozen rules)** | **2/6 (33.3%)** | **1/6 (16.7%)** | **1/6 (16.7%)** | 3 of 9 rows passed on unmodified v1 tests and were dropped; misses expose 4xx, DNS error, date-bug vs drift, hover-menu visibility, and cookie-overlay taxonomy gaps |
+| Held-out unseen (`demo v3`, frozen rules at `f20e19e`) | 2/6 (33.3%) | 1/6 (16.7%) | 1/6 (16.7%) | 3 of 9 rows passed and dropped; exposed 4xx, DNS, date, hover, and overlay gaps |
+| Post-fix re-score (`demo v3`, **no longer unseen**) | 4/6 (66.7%) | 3/6 (50.0%) | 3/6 (50.0%) | After general 4xx + DNS fixes (`b2ed3b6`); overlay, timezone, and hover rules NOT patched |
+| **Held-out unseen (`demo v4`, truly unseen)** | **8/10 (80.0%)** | **8/10 (80.0%)** | **8/10 (80.0%)** | 2 misses honestly marked `UNKNOWN` (silent logic bug, closed Shadow DOM) |
 
 `pw-blame` returns `UNKNOWN` whenever no signature matches instead of guessing.
 
 ## Limitations
 
-- **Rule-based heuristics:** unexpected custom error wrappers or subtle multi-cause failures can still land in `UNKNOWN` or need manual review. The held-out `demo v3` run makes that gap plain (`2/6` verdict, `1/6` aspect vs `14/14` in-sample).
+- **Rule-based heuristics:** silent logic bugs, closed Shadow DOM, date bugs vs drift, and unexpected error wrappers can land in `UNKNOWN` or misclassify. See the frozen `demo v3` (`2/6`) and truly unseen `demo v4` (`8/10`) rows above alongside `14/14` in-sample.
 - **Playwright only:** parses Playwright JSON reports, `trace.zip` archives, and `error-context.md` snapshots; Selenium and Cypress are not supported yet.
-- **Small synthetic benchmarks:** 14 in-sample failures (`demo v2`) and 6 failing held-out failures (`demo v3`) on a minimal "Todo + Checkout" app are a sanity check, not proof of generalization.
+- **Small synthetic benchmarks:** 14 in-sample (`v2`), 6 failing (`v3`), and 10 failing unseen (`v4`) cases on a minimal "Todo + Checkout" app are a sanity check, not proof of generalization.
 - **Not yet validated on industrial suites:** real production apps have noisier DOMs, flaky networks, third-party analytics, and domain-specific assertions.
 
 ## Next steps
